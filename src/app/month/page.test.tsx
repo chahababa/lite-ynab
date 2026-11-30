@@ -127,9 +127,17 @@ describe("buildMonthView", () => {
 });
 
 describe("MonthPage", () => {
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   beforeEach(() => {
+    // 固定「今天」為 2026-11-21（台北）。頁面會依今天算「每日可花」，
+    // 不固定的話，每月最後一天每日可花會剛好等於剩餘金額，畫面出現兩個 $2,500，測試就壞了。
+    // 只假造 Date，不動計時器，findByText 之類的等待才不會卡住。
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-21T04:00:00Z"));
     vi.clearAllMocks();
     fetchBudgetUsageData.mockImplementation(async (_supabase: unknown, monthId: string) =>
       makeData(monthId, CATEGORIES),
