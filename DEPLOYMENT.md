@@ -50,6 +50,14 @@ SUPABASE_SERVICE_ROLE_KEY=
 CRON_SECRET=***
 ```
 
+若要讓外部的個人儀表板讀取財務摘要（`GET /api/dashboard/summary`，唯讀），還需要：
+
+```env
+SUPABASE_SERVICE_ROLE_KEY=
+LITEYNAB_USER_ID=
+DASHBOARD_READ_SECRET=***
+```
+
 若要啟用 v3.1「月報自動分析 + Notion/Telegram 通知」，還需要：
 
 ```env
@@ -70,6 +78,7 @@ LITEYNAB_USER_ID=
 
 `SUPABASE_SERVICE_ROLE_KEY` 只能放在伺服器端環境變數，不可提交、不可以 `NEXT_PUBLIC_` 開頭。
 `CRON_SECRET` 是外部排程呼叫 `/api/cron/monthly-budget-reset`、`/api/cron/monthly-expense-report` 與 `/api/cron/monthly-expense-report/sheets` 時使用的 Bearer token。
+`DASHBOARD_READ_SECRET` 是個人儀表板呼叫 `/api/dashboard/summary` 時使用的 Bearer token。請另外產生一組，不要與 `CRON_SECRET` 共用：這樣外洩時只影響唯讀摘要，也可以單獨更換。沒有設定時該窗口一律回 401。
 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID`、`NOTION_API_KEY`、Google service account private key 不可提交到 repo、不可寫入 Notion 文件。
 Google service account 必須被加入 `Lite YNAB 月報匯出` Google Sheet，且至少要有 Editor 權限。
 

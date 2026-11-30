@@ -7,7 +7,14 @@ export function isValidMonthId(value: unknown): value is string {
 }
 
 export function isCronAuthorized(request: Request): boolean {
-  const secret = process.env.CRON_SECRET;
+  return isBearerAuthorized(request, process.env.CRON_SECRET);
+}
+
+/**
+ * 檢查請求是否帶了正確的 `Authorization: Bearer <secret>`。
+ * 沒有設定密鑰（undefined 或空字串）時一律回傳 false，避免「沒設定就等於不用驗證」。
+ */
+export function isBearerAuthorized(request: Request, secret: string | undefined): boolean {
   if (!secret) {
     return false;
   }
