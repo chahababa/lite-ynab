@@ -175,6 +175,19 @@ npm run test
 - 目前正式 Sheet：`Lite YNAB 月報匯出`（`1bnq9psR6yWNvZv97n1t5zyZkqTf2PMNH8tLwnfoZm28`）
 - 服務帳號需要被加入該 Google Sheet，且至少要有 Editor 權限
 
+## 個人儀表板用的財務摘要（唯讀）
+
+`GET /api/dashboard/summary` 以 `Authorization: Bearer <DASHBOARD_READ_SECRET>` 保護，固定讀取 `LITEYNAB_USER_ID` 的資料，只做查詢、不寫入，也只接受 GET。
+
+回傳（金額為整數新台幣，日期為台北時間）：
+
+- `asOf`：以哪一天為「今天」計算
+- `week`、`lastWeek`：本週與上週（週一到週日）的起訖日與花費
+- `month`：本月 `budget`（已分配預算合計）、`spent`、`remaining`、`elapsedRatio`（本月已過比例）
+- `categories[]`：每個分類的 `name`、`group`、`budget`、`spent`、`remaining`、`weekSpent`；沒分配預算但有支出的分類也會列出
+
+`DASHBOARD_READ_SECRET` 與 `CRON_SECRET` 是不同的密鑰；未設定時一律回 401。
+
 ## 每日交易 Google Sheets 備份
 
 `GET/POST /api/cron/daily-transaction-backup` 以 `Authorization: Bearer <CRON_SECRET>` 保護，固定讀取 `LITEYNAB_USER_ID` 的交易與分類名稱。缺少 tenant 時，包含 dry run 都會在讀取資料前拒絕。
