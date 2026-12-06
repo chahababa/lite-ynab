@@ -28,6 +28,20 @@ jobs:
         with:
           persist-credentials: false
 
+      # Reads GitHub only. If this step fails, the next step is skipped, which
+      # tells later runs that the backup endpoint was never called.
+      - name: Verify scheduler gate
+        run: node scripts/daily-transaction-backup-runner.mjs
+        env:
+          BACKUP_CRON_SECRET: ${{ secrets.DAILY_TRANSACTION_BACKUP_CRON_SECRET }}
+          BACKUP_ENDPOINT: https://ynab.hoochuu.com.tw/api/cron/daily-transaction-backup
+          BACKUP_TIMEOUT_MS: "600000"
+          GITHUB_TOKEN: ${{ github.token }}
+          RECONCILED_RUN_ATTEMPT: ${{ vars.DAILY_TRANSACTION_BACKUP_RECONCILED_RUN_ATTEMPT }}
+          SCHEDULER_MODE: gate
+          SCHEDULER_WORKFLOW_FILE: daily-transaction-backup.yml
+
+      # The runner looks for this exact step name in earlier runs. Do not rename.
       - name: Back up production transactions
         run: node scripts/daily-transaction-backup-runner.mjs
         env:
@@ -36,4 +50,16 @@ jobs:
           BACKUP_TIMEOUT_MS: "600000"
           GITHUB_TOKEN: ${{ github.token }}
           RECONCILED_RUN_ATTEMPT: ${{ vars.DAILY_TRANSACTION_BACKUP_RECONCILED_RUN_ATTEMPT }}
+          SCHEDULER_MODE: backup
           SCHEDULER_WORKFLOW_FILE: daily-transaction-backup.yml
+
+      # Tells the app how the backup went so it can alert the owner on Telegram.
+      # Never fails the job: a failed alert must not block tomorrow's backup.
+      - name: Report daily health
+        if: ${{ always() }}
+        continue-on-error: true
+        run: |
+          curl --fail --silent --show-error --max-time 60 --output /dev/null --request POST --header "Authorization: Bearer ${HEALTH_CRON_SECRET}" "https://ynab.hoochuu.com.tw/api/cron/health-alert?backup=${JOB_STATUS}"
+        env:
+          HEALTH_CRON_SECRET: ${{ secrets.DAILY_TRANSACTION_BACKUP_CRON_SECRET }}
+          JOB_STATUS: ${{ job.status }}

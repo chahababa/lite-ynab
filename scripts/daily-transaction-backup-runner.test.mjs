@@ -7,6 +7,7 @@ import {
   assertPreviousRunSafe,
   formatFailure,
   main,
+  retryTransientRead,
   runBackup,
 } from "./daily-transaction-backup-runner.mjs";
 
@@ -78,6 +79,27 @@ describe("daily backup workflow contract", () => {
     expect(workflow).toContain("actions/checkout@11d5960a326750d5838078e36cf38b85af677262");
     expect(workflow).toContain("vars.DAILY_TRANSACTION_BACKUP_ENABLED == 'true'");
     expect(workflow).not.toContain("workflow_dispatch");
+  });
+
+  it("checks the gate in its own step before the step that calls the endpoint", () => {
+    const workflow = readFileSync(new URL("../.github/workflows/daily-transaction-backup.yml", import.meta.url), "utf8");
+    const gateStep = workflow.indexOf("- name: Verify scheduler gate");
+    const backupStep = workflow.indexOf("- name: Back up production transactions");
+    const healthStep = workflow.indexOf("- name: Report daily health");
+    expect(gateStep).toBeGreaterThan(0);
+    expect(backupStep).toBeGreaterThan(gateStep);
+    expect(healthStep).toBeGreaterThan(backupStep);
+    expect(workflow.slice(gateStep, backupStep)).toContain("SCHEDULER_MODE: gate");
+    expect(workflow.slice(backupStep, healthStep)).toContain("SCHEDULER_MODE: backup");
+  });
+
+  it("reports health on every outcome without letting the report fail the job", () => {
+    const workflow = readFileSync(new URL("../.github/workflows/daily-transaction-backup.yml", import.meta.url), "utf8");
+    const healthStep = workflow.slice(workflow.indexOf("- name: Report daily health"));
+    expect(healthStep).toContain("if: ${{ always() }}");
+    expect(healthStep).toContain("continue-on-error: true");
+    expect(healthStep).toContain("/api/cron/health-alert?backup=${JOB_STATUS}");
+    expect(healthStep).toContain("--output /dev/null");
   });
 });
 
@@ -500,6 +522,122 @@ describe("daily backup scheduler request", () => {
       logger: { info: vi.fn(), warn: vi.fn() },
       env: { ...productionEnv, [name]: value },
     })).rejects.toThrow(message);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("daily backup scheduler self-recovery", () => {
+  const gateFailedJob = {
+    name: "Daily backup",
+    conclusion: "failure",
+    steps: [
+      { name: "Verify scheduler gate", status: "completed", conclusion: "failure" },
+      { name: "Back up production transactions", status: "completed", conclusion: "skipped" },
+    ],
+  };
+  const backupFailedJob = {
+    name: "Daily backup",
+    conclusion: "failure",
+    steps: [
+      { name: "Verify scheduler gate", status: "completed", conclusion: "success" },
+      { name: "Back up production transactions", status: "completed", conclusion: "failure" },
+    ],
+  };
+  const successJob = { name: "Daily backup", conclusion: "success" };
+
+  it("looks past a run that failed at the gate and never called the endpoint", async () => {
+    const fetchImpl = apiFixture({
+      pages: [[currentRun, priorRun(200, 2, "failure"), priorRun(100, 1)]],
+      jobs: { 200: [gateFailedJob], 100: [successJob] },
+    });
+    await expect(assertPreviousRunSafe({ ...baseGate, fetchImpl })).resolves.toMatchObject({
+      previousRun: { id: 100, conclusion: "success" },
+    });
+  });
+
+  it("still stops when the step that calls the endpoint itself failed", async () => {
+    const fetchImpl = apiFixture({
+      pages: [[currentRun, priorRun(200, 2, "failure"), priorRun(100, 1)]],
+      jobs: { 200: [backupFailedJob], 100: [successJob] },
+    });
+    await expect(assertPreviousRunSafe({ ...baseGate, fetchImpl })).rejects.toMatchObject({
+      details: { previousRunId: 200, previousConclusion: "failure" },
+    });
+  });
+
+  it("does not let gate-only failures hide an older endpoint failure", async () => {
+    const fetchImpl = apiFixture({
+      pages: [[currentRun, priorRun(200, 2, "failure"), priorRun(100, 1, "failure")]],
+      jobs: { 200: [gateFailedJob], 100: [backupFailedJob] },
+    });
+    await expect(assertPreviousRunSafe({ ...baseGate, fetchImpl })).rejects.toMatchObject({
+      details: { previousRunId: 100, previousConclusion: "failure" },
+    });
+  });
+
+  it("stops on a failed run whose steps cannot be read", async () => {
+    const fetchImpl = apiFixture({
+      pages: [[currentRun, priorRun(200, 2, "failure")]],
+      jobs: { 200: [{ name: "Daily backup", conclusion: "failure" }] },
+    });
+    await expect(assertPreviousRunSafe({ ...baseGate, fetchImpl })).rejects.toMatchObject({
+      details: { previousRunId: 200 },
+    });
+  });
+
+  it("re-reads when the run list has not caught up with the current run", async () => {
+    const sleep = vi.fn(async () => {});
+    let reads = 0;
+    const result = await retryTransientRead(async () => {
+      reads += 1;
+      const pages = reads === 1 ? [[priorRun(100, 1)]] : [[currentRun, priorRun(100, 1)]];
+      return assertPreviousRunSafe({ ...baseGate, fetchImpl: apiFixture({ pages, jobs: { 100: [successJob] } }) });
+    }, { sleep });
+    expect(result.previousRun.id).toBe(100);
+    expect(reads).toBe(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives up after a bounded number of re-reads", async () => {
+    const sleep = vi.fn(async () => {});
+    const read = vi.fn(async () =>
+      assertPreviousRunSafe({ ...baseGate, fetchImpl: apiFixture({ pages: [[priorRun(100, 1)]], jobs: {} }) }));
+    await expect(retryTransientRead(read, { sleep, attempts: 3 })).rejects.toThrow("did not begin with the current run");
+    expect(read).toHaveBeenCalledTimes(3);
+    expect(sleep).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not re-read a failure that is not transient", async () => {
+    const sleep = vi.fn(async () => {});
+    const read = vi.fn(async () => assertPreviousRunSafe({
+      ...baseGate,
+      fetchImpl: apiFixture({
+        pages: [[currentRun, priorRun(100, 1, "failure")]],
+        jobs: { 100: [backupFailedJob] },
+      }),
+    }));
+    await expect(retryTransientRead(read, { sleep })).rejects.toThrow("not safely complete");
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+  });
+
+  it("passes the gate in gate mode without calling the backup endpoint", async () => {
+    const logger = { info: vi.fn(), warn: vi.fn() };
+    const fetchImpl = vi.fn(async (input) => {
+      const url = new URL(input);
+      if (url.hostname !== "api.github.com") throw new Error("backup endpoint must not be called in gate mode");
+      if (url.pathname.endsWith("/commits/main")) return json({ sha: "a".repeat(40) });
+      return json({ total_count: 1, workflow_runs: [currentRun] });
+    });
+    await expect(main({ fetchImpl, logger, env: { ...productionEnv, SCHEDULER_MODE: "gate" } }))
+      .resolves.toEqual({ gateOnly: true });
+    expect(fetchImpl.mock.calls.every(([input]) => new URL(input).hostname === "api.github.com")).toBe(true);
+  });
+
+  it("rejects an unknown scheduler mode before any network request", async () => {
+    const fetchImpl = vi.fn();
+    await expect(main({ fetchImpl, env: { ...productionEnv, SCHEDULER_MODE: "other" } }))
+      .rejects.toThrow("SCHEDULER_MODE");
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 });

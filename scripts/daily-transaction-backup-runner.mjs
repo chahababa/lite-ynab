@@ -11,6 +11,14 @@ const EXPECTED_REF = "refs/heads/main";
 const EXPECTED_EVENT = "schedule";
 const EXPECTED_ENDPOINT = "https://ynab.hoochuu.com.tw/api/cron/daily-transaction-backup";
 const EXPECTED_BACKUP_TIMEOUT_MS = 600000;
+// The workflow step that calls the backup endpoint. A run whose step by this
+// name was skipped stopped before the endpoint was ever called.
+const BACKUP_STEP_NAME = "Back up production transactions";
+const SCHEDULER_MODES = ["gate", "backup"];
+// GitHub's run list can lag a few seconds behind a run that has just started,
+// and its API has brief outages. Re-read before failing the whole day.
+const TRANSIENT_READ_ATTEMPTS = 4;
+const TRANSIENT_READ_DELAY_MS = 15000;
 
 class SchedulerError extends Error {
   constructor(message, details = {}) {
@@ -215,7 +223,7 @@ export async function findPreviousSubstantiveRun({
         continue;
       }
       if (!currentRunSeen) {
-        throw new SchedulerError("GitHub workflow run history did not begin with the current run");
+        throw new SchedulerError("GitHub workflow run history did not begin with the current run", { transient: true });
       }
       if (run.status !== "completed") return { ...run, gateReason: "previous-run-not-completed" };
 
@@ -226,11 +234,14 @@ export async function findPreviousSubstantiveRun({
         if (run.conclusion === "success") continue;
         return { ...run, gateReason: "disabled-run-not-successful" };
       }
+      // The run stopped at the gate step, so it never called the endpoint and
+      // cannot have left a backup half-written. Keep looking further back.
+      if (run.conclusion !== "success" && backupJobs.every(backupStepNeverStarted)) continue;
       return run;
     }
 
     if (seenRunCount === totalCount) {
-      if (!currentRunSeen) throw new SchedulerError("GitHub workflow run history is missing the current run");
+      if (!currentRunSeen) throw new SchedulerError("GitHub workflow run history is missing the current run", { transient: true });
       return null;
     }
     if (seenRunCount > totalCount) throw new SchedulerError("GitHub workflow run history pagination changed during readback");
@@ -239,6 +250,27 @@ export async function findPreviousSubstantiveRun({
       throw new SchedulerError("GitHub workflow run history exceeded the verifiable pagination limit");
     }
     page += 1;
+  }
+}
+
+function backupStepNeverStarted(job) {
+  if (!Array.isArray(job.steps)) return false;
+  const backupSteps = job.steps.filter((step) => step?.name === BACKUP_STEP_NAME);
+  return backupSteps.length === 1 && backupSteps[0].status === "completed" && backupSteps[0].conclusion === "skipped";
+}
+
+export async function retryTransientRead(read, {
+  attempts = TRANSIENT_READ_ATTEMPTS,
+  delayMs = TRANSIENT_READ_DELAY_MS,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+} = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await read();
+    } catch (error) {
+      if (!(error instanceof SchedulerError) || error.details.transient !== true || attempt >= attempts) throw error;
+      await sleep(delayMs);
+    }
   }
 }
 
@@ -295,10 +327,15 @@ async function getGitHubJson(fetchImpl, url, token, operation) {
       signal: AbortSignal.timeout(GITHUB_READ_TIMEOUT_MS),
     });
   } catch {
-    throw new SchedulerError(`GitHub ${operation} request failed`);
+    throw new SchedulerError(`GitHub ${operation} request failed`, { transient: true });
   }
   if (response.redirected) throw new SchedulerError(`GitHub ${operation} redirected unexpectedly`);
-  if (!response.ok) throw new SchedulerError(`GitHub ${operation} returned HTTP ${response.status}`, { httpStatus: response.status });
+  if (!response.ok) {
+    throw new SchedulerError(`GitHub ${operation} returned HTTP ${response.status}`, {
+      httpStatus: response.status,
+      transient: response.status >= 500,
+    });
+  }
   try {
     return await response.json();
   } catch {
@@ -357,7 +394,7 @@ function requiredEnv(env, name) {
   return value;
 }
 
-export async function main({ env = process.env, fetchImpl = fetch, logger = console } = {}) {
+export async function main({ env = process.env, fetchImpl = fetch, logger = console, sleep } = {}) {
   const repository = requiredEnv(env, "GITHUB_REPOSITORY");
   const workflowFile = requiredEnv(env, "SCHEDULER_WORKFLOW_FILE");
   const runId = requiredEnv(env, "GITHUB_RUN_ID");
@@ -371,6 +408,8 @@ export async function main({ env = process.env, fetchImpl = fetch, logger = cons
   const endpoint = requiredEnv(env, "BACKUP_ENDPOINT");
   const secret = requiredEnv(env, "BACKUP_CRON_SECRET");
   const timeoutMs = Number(requiredEnv(env, "BACKUP_TIMEOUT_MS"));
+  const mode = env.SCHEDULER_MODE?.trim() || "backup";
+  if (!SCHEDULER_MODES.includes(mode)) throw new SchedulerError("SCHEDULER_MODE must be gate or backup");
   if (!/^\d+$/.test(runId) || !Number.isSafeInteger(Number(runId)) || Number(runId) <= 0) {
     throw new SchedulerError("GITHUB_RUN_ID must be a positive safe integer");
   }
@@ -393,21 +432,28 @@ export async function main({ env = process.env, fetchImpl = fetch, logger = cons
     throw new SchedulerError("BACKUP_TIMEOUT_MS must match the reviewed production timeout");
   }
 
-  await assertCurrentMainSha({ fetchImpl, repository, token, currentSha });
-
-  const gate = await assertPreviousRunSafe({
-    fetchImpl,
-    repository,
-    workflowFile,
-    runId,
-    runAttempt,
-    runNumber,
-    currentSha,
-    reconciledRunAttempt: env.RECONCILED_RUN_ATTEMPT?.trim(),
-    token,
-  });
+  // Reads only: retrying them cannot start or repeat a backup.
+  const gate = await retryTransientRead(async () => {
+    await assertCurrentMainSha({ fetchImpl, repository, token, currentSha });
+    return assertPreviousRunSafe({
+      fetchImpl,
+      repository,
+      workflowFile,
+      runId,
+      runAttempt,
+      runNumber,
+      currentSha,
+      reconciledRunAttempt: env.RECONCILED_RUN_ATTEMPT?.trim(),
+      token,
+    });
+  }, sleep ? { sleep } : {});
   if (gate.manualRerun) {
     logger.warn(`Manual re-run attempt ${runAttempt}; operator reconciliation is required before this attempt`);
+  }
+
+  if (mode === "gate") {
+    logger.info("Scheduler gate passed; the backup endpoint has not been called yet");
+    return { gateOnly: true };
   }
 
   const result = await runBackup({ fetchImpl, endpoint, secret, timeoutMs });

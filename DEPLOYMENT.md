@@ -275,6 +275,12 @@ curl -s -X POST "https://ynab.hoochuu.com.tw/api/cron/monthly-expense-report/she
 2. 完成對帳後，確認最新失敗的 scheduled run 仍對應目前 `main`，把 repository variable `DAILY_TRANSACTION_BACKUP_RECONCILED_RUN_ATTEMPT` 暫時設成 `<run ID>:<下一個 attempt>`（例如第一次重跑 run 123 時設成 `123:2`），再對該 run 使用 **Re-run failed jobs**。runner 只接受目前最高 run number、目前 `main` SHA 與完全相符的一次性 attempt；舊 run、舊 SHA 或相同 acknowledgement 的下一次重播都會拒絕。workflow 仍使用同一 concurrency group，所以不會與既有 run 重疊。
 3. 人工 re-run 成功後，清空 `DAILY_TRANSACTION_BACKUP_RECONCILED_RUN_ATTEMPT`。下一次每日排程才會恢復。不要新增 `workflow_dispatch`，也不要用另一個工具直接呼叫 endpoint。
 
+2026-12-06 起的三項補強（起因：12/2 GitHub 執行清單延遲，一次誤判連鎖擋掉四天備份）：
+
+- **暫時性讀取失敗會重讀**：GitHub 清單還沒出現當次執行、GitHub API 連線失敗或回 5xx 時，runner 每 15 秒重讀一次，最多 4 次。這些都只是讀取，不會啟動或重複備份。
+- **沒呼叫到 endpoint 的失敗不再卡住後續排程**：workflow 拆成「Verify scheduler gate」與「Back up production transactions」兩步。前一次執行如果停在 gate（備份那一步是 skipped），代表 endpoint 從未被呼叫，下一次排程會略過它繼續往前找；備份那一步本身失敗、被取消或讀不到步驟時，仍然照舊停下來等人工對帳。`Back up production transactions` 這個步驟名稱被 runner 用來判讀，不要改名。
+- **失敗通知**：最後一步「Report daily health」不論成敗都會呼叫 `POST /api/cron/health-alert?backup=<job 狀態>`（Bearer `CRON_SECRET`）。正式站會一併檢查前一天的刷卡通知收信批次，有問題就用既有的 `TELEGRAM_BOT_TOKEN`／`TELEGRAM_CHAT_ID` 發 Telegram；沒問題不發。這一步設了 `continue-on-error`，通知失敗不會讓備份 job 變成失敗。
+
 GitHub Actions 成功時只保留交易筆數與事件計數；失敗時只保留 HTTP status、UTC 時間、GitHub run ID / attempt 與安全的 gate 原因，不輸出 response body、交易內容或 token。此 repository 是 public；依 GitHub 官方 [scheduled workflow 說明](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)，GitHub 可能在 60 天無 repository activity 後自動停用 scheduled workflows，因此失敗監控也要包含 workflow `state=active` 與最近一次預期排程是否出現。若排程被停用，先完成相同 readback/reconcile，再重新啟用並人工 re-run，不能另建第二個 scheduler。
 
 端點會先驗證 secret 與 tenant，再取得 process-local single-flight，持有至讀取、寫入或錯誤處理完成。重疊回 `409`，所有 provider 失敗回 `500 / ok:false`，錯誤內容不包含 provider 原始 payload。單一 instance 的 guard 無法阻止另一 instance，亦不跨 restart；Redis、DB lock migration、多 scheduler 與 HA 都是 v1 non-goal。
