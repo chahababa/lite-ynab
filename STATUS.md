@@ -1,8 +1,24 @@
 # STATUS
 
-更新日期：2026-11-19
+更新日期：2026-12-06
 
-## 最新變更（2026-10-23 ～ 2026-11-12）
+## 最新變更（2026-11-19 ～ 2026-12-06）
+
+- 記帳流程改版（2026-11-23 ～ 11-25）：新增「本月」頁取代主控臺與預算使用；底部導覽改為「本月／刷卡／記一筆／交易／設定」；記一筆的分類格顯示剩餘額度並用整格顏色區分大項
+- 中信刷卡通知收件匣於 2026-11-24 正式啟用（Railway 第二個服務 `lite-ynab-ctbc-worker`，每天 17:00 後收信）；刷卡待確認畫面簡化、放進底部導覽、新增自動歸類規則（migration `20261125060000_ctbc_auto_rules.sql`）
+- 預算：依近三個月實際花費建議預算（取中位數）、關閉結轉後記帳頁顯示「今天還能花多少」、預算分配頁可直接新增大項與小項
+- 公開的隱私權政策頁 `/privacy`；個人儀表板用的唯讀財務摘要窗口 `GET /api/dashboard/summary`
+- 修補 npm audit 的 critical／high 弱點（24 → 0）
+- 2026-12-03 起改動直接推 `main`，不再走分支與 PR
+
+## 維運事件（2026-12-06 處理）
+
+- **每日備份連續失敗（12/2 ～ 12/5）**：12/2 排程器讀 GitHub 執行紀錄時，當次執行沒排在清單第一筆（GitHub 端清單延遲），安全檢查喊停；之後三天因「上一次沒成功」連鎖被擋。四次都在呼叫正式站之前就停了，沒有寫到一半的備份。12/6 依 `DEPLOYMENT.md` 的人工重跑流程補跑成功（補進 13 筆），一次性變數已清除
+- **刷卡通知收信失敗（12/1 ～ 12/6）**：Gmail 授權失效（Google 回 `invalid_grant`）。舊授權是 11/24 取得、七天後失效，推測是在 OAuth 應用程式仍為「測試中」時發出的；12/6 確認應用程式已是正式版後重新授權並更新 worker 的 `CTBC_GMAIL_REFRESH_TOKEN`，新授權向 Google 測試通過；實際收信待 12/7 那一輪驗證
+- **補收**：11/30 ～ 12/3 的 20 筆刷卡已超出收信的回看範圍，12/6 以一次性作業對 12/1、12/4 兩個收信日重跑既有的讀信與寫入流程補進「刷卡待確認」（過程中暫時放寬這兩批的截止時間、嘗試次數與失敗數，完成後截止時間已還原）
+- 追蹤議題：chahababa/lite-ynab#90
+
+## 前次變更（2026-10-23 ～ 2026-11-12）
 
 - 正式部署自 Zeabur 搬到 Railway，正式網址改為 https://ynab.hoochuu.com.tw/ （舊網址 lite-ynab.zeabur.app 並行至 2026-12-01）；步驟與變數名稱清單見 `docs/railway-migration-20261023.md`
 - 每日備份排程器的正式端點守衛改為 ynab.hoochuu.com.tw
@@ -16,7 +32,7 @@
 - 測試：Supabase 專案「lite-ynab-staging」。2026-11-19 補套 3 個 migration（月初始化收入帶入、引用歸屬檢查、交易來源唯一性），目前與正式的差異只剩兩個 CTBC migration 未套
 - 本機開發預設連 staging，做法見 README「本機啟動」
 
-## 前次變更（2026-10-08）：CTBC 信用卡通知收件匣（預設關閉）
+## 更早（2026-10-08）：CTBC 信用卡通知收件匣（當時預設關閉，已於 2026-11-24 啟用）
 
 - 新增持久化 CTBC 審核收件匣與 Gmail worker（`src/lib/ctbcCollector.ts`、`src/lib/ctbcWorker.ts`、`npm run worker:ctbc`），說明見 `docs/ctbc-inbox-implementation.md`
 - 全部由環境變數守門：`CTBC_INBOX_ENABLED`、`CTBC_COLLECTOR_ENABLED`、`CTBC_RETENTION_ENABLED` 未設為 `true` 時入口隱藏、API 回 404
@@ -123,14 +139,14 @@
 
 ## 目前頁面分工
 
-- `主控臺 /`
-  - 日常查看、記帳、最近交易、預算概覽
-- `快速記帳 /quick-entry`
+- `本月 /month`
+  - 本月已花、剩餘可用、各分類使用狀況（取代原本的主控臺與預算使用頁）
+- `記一筆 /quick-entry`
   - 極速輸入，偏手機捷徑用途
+- `刷卡待確認 /settings/email-import`
+  - 中信刷卡通知收進來後在這裡確認歸類；自動歸類規則在 `/settings/auto-rules`
 - `預算分配 /budget-allocation`
   - 月初規劃、分類管理、支付方式管理、固定預算設定
-- `預算使用 /budget-usage`
-  - 月中 / 月末查看目前已支出、剩餘可用、超支情況
 - `全部交易 /transactions`
   - 查帳、篩選、編修
 - `報表 /reports`
@@ -152,7 +168,7 @@
 - ~~搬遷至 Railway（ynab.hoochuu.com.tw）~~ ✅ 已完成（2026-10-24）
 - ~~正式環境驗證~~ ✅ 已完成（6 個頁面路由驗證通過）
 - ~~Google Sheets 每日交易備份~~ ✅ 已完成（2026-09-17）
-- CTBC 收件匣正式啟用：設定背景 Gmail 唯讀憑證與 `CTBC_WORKER_CONFIG`、打開 `CTBC_*` 旗標、部署 worker、本人驗收（資料庫 migration 已套用；目前預設關閉，見 `docs/ctbc-inbox-implementation.md`）
+- ~~CTBC 收件匣正式啟用~~ ✅ 已完成（2026-11-24）
 - Zeabur 舊站於 2026-12-01 後收掉
 
 部署紀錄與注意事項已整理在：

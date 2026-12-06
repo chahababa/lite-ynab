@@ -135,6 +135,8 @@ RPC：
 - 排程：`*/15 9-15 * * *`（UTC，等於台北 17:00–23:59 每 15 分鐘）。每次執行 `node scripts/ctbc-worker.mjs once`；未到 17:00 回 `not_due`，當天已完成則直接結束，失敗時下一輪依退避規則重試
 - 需要的環境變數：`CTBC_COLLECTOR_ENABLED=true`、`CTBC_WORKER_CONFIG`、`CTBC_GMAIL_CLIENT_ID`、`CTBC_GMAIL_CLIENT_SECRET`、`CTBC_GMAIL_REFRESH_TOKEN`、`NEXT_PUBLIC_SUPABASE_URL`、`SUPABASE_SERVICE_ROLE_KEY`、`LITEYNAB_USER_ID`
 - Gmail 唯讀授權用 `node scripts/ctbc-gmail-auth.mjs <OAuth 用戶端 JSON 路徑>` 取得（JSON 必須放在 repo 之外）
+- 授權失效時的症狀與處理（2026-12-06 發生過）：「刷卡待確認」顯示收信失敗、`ctbc_worker_attempts.error_code` 連續是 `provider_failed`、worker 紀錄只有 `failed`／`retry_budget_exhausted`。先到 Google Cloud 專案 `lite-ynab-ctbc` 的 OAuth 同意畫面確認發布狀態是「實際運作中」（「測試中」發出的授權七天就失效），再重跑上面的授權腳本、用收通知信的那個 Gmail 帳號同意，最後把新的 `CTBC_GMAIL_REFRESH_TOKEN` 更新到 worker 服務
+- 收信只回看前三天的刷卡；停擺超過三天時，更早的刷卡不會自動補回，需要另外補收
 - 正式資料庫要先有一筆 `ctbc_collector_scopes`（程式不會自動建立）
 - web 服務另外加 `CTBC_INBOX_ENABLED=true` 才會顯示收件匣頁面
 
