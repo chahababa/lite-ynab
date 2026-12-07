@@ -188,6 +188,10 @@ npm run test
 
 `DASHBOARD_READ_SECRET` 與 `CRON_SECRET` 是不同的密鑰；未設定時一律回 401。
 
+## 給 AI agent 接的 MCP 入口
+
+`POST /api/mcp` 讓外部 AI agent（例如 Grok）查帳、記帳、修正自己記的帳、調整預算。以獨立的 `AGENT_MCP_SECRET` 保護，未設定時一律回 401；沒有刪除功能，也不動資料庫結構。工具清單、接法與防重複記帳的規則見 `docs/agent-mcp.md`。
+
 ## 每日交易 Google Sheets 備份
 
 `GET/POST /api/cron/daily-transaction-backup` 以 `Authorization: Bearer <CRON_SECRET>` 保護，固定讀取 `LITEYNAB_USER_ID` 的交易與分類名稱。缺少 tenant 時，包含 dry run 都會在讀取資料前拒絕。

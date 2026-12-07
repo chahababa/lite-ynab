@@ -79,6 +79,7 @@ LITEYNAB_USER_ID=
 `SUPABASE_SERVICE_ROLE_KEY` 只能放在伺服器端環境變數，不可提交、不可以 `NEXT_PUBLIC_` 開頭。
 `CRON_SECRET` 是外部排程呼叫 `/api/cron/monthly-budget-reset`、`/api/cron/monthly-expense-report` 與 `/api/cron/monthly-expense-report/sheets` 時使用的 Bearer token。
 `DASHBOARD_READ_SECRET` 是個人儀表板呼叫 `/api/dashboard/summary` 時使用的 Bearer token。請另外產生一組，不要與 `CRON_SECRET` 共用：這樣外洩時只影響唯讀摘要，也可以單獨更換。沒有設定時該窗口一律回 401。
+`AGENT_MCP_SECRET` 是外部 AI agent 呼叫 MCP 入口 `/api/mcp` 時使用的 token（見 `docs/agent-mcp.md`）。請另外產生一組，不要與其他密鑰共用；沒有設定時該入口一律回 401。這個入口可以寫入交易與預算，密鑰外洩時要立刻在 Railway 換掉。
 `TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID`、`NOTION_API_KEY`、Google service account private key 不可提交到 repo、不可寫入 Notion 文件。
 Google service account 必須被加入 `Lite YNAB 月報匯出` Google Sheet，且至少要有 Editor 權限。
 

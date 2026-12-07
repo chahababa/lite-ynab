@@ -25,6 +25,21 @@ export function isBearerAuthorized(request: Request, secret: string | undefined)
   return timingSafeStringEqual(token, secret);
 }
 
+/**
+ * 跟 isBearerAuthorized 一樣，但 Authorization 標頭有沒有 "Bearer " 開頭都接受。
+ * 有些 AI agent 平台只讓人填一個 token，送出時不一定會加前綴。
+ */
+export function isTokenAuthorized(request: Request, secret: string | undefined): boolean {
+  if (!secret) {
+    return false;
+  }
+
+  const authorization = (request.headers.get("authorization") ?? "").trim();
+  const token = /^Bearer\s+/i.test(authorization) ? authorization.replace(/^Bearer\s+/i, "") : authorization;
+
+  return timingSafeStringEqual(token, secret);
+}
+
 function timingSafeStringEqual(a: string, b: string): boolean {
   const aBuffer = Buffer.from(a, "utf8");
   const bBuffer = Buffer.from(b, "utf8");
