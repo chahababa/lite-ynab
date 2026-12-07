@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { Settings } from "lucide-react";
 
 import type { BudgetRow } from "@/lib/types";
 
+import { BUDGET_SLIDER_STEP, computeBudgetSliderMax } from "../helpers";
 import type { CategoryRowHandlers, PreviousReference } from "../types";
 
 type BudgetCategoryRowProps = CategoryRowHandlers & {
@@ -25,9 +27,32 @@ export function BudgetCategoryRow({
   scheduleAutoBudgetSave,
   scheduleBudgetSave,
 }: BudgetCategoryRowProps) {
+  // 拉桿上限在這一列第一次出現時決定，拖拉途中不變，拉起來才不會跳動；
+  // 在數字框輸入更大的金額時才往上調。
+  const [baseSliderMax] = useState(() =>
+    computeBudgetSliderMax([row.allocated, row.autoAmount, row.spent, previous.allocated, previous.spent]),
+  );
+  const sliderMax = row.allocated > baseSliderMax ? computeBudgetSliderMax([row.allocated]) : baseSliderMax;
+
+  function changeAllocated(nextValue: number) {
+    setRows((current) =>
+      current.map((item) =>
+        item.budgetId === row.budgetId
+          ? {
+              ...item,
+              allocated: nextValue,
+              remaining: nextValue + item.carryover - item.spent,
+            }
+          : item,
+      ),
+    );
+    scheduleBudgetSave(row, nextValue);
+  }
+
   return (
+    <div className="rounded-sm bg-surface-container-low px-2 py-2">
     <div
-      className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,0.72fr)_minmax(0,0.72fr)_minmax(0,0.82fr)_minmax(0,0.82fr)] items-center gap-2 rounded-sm bg-surface-container-low px-2 py-2"
+      className="grid grid-cols-[minmax(0,1.45fr)_minmax(0,0.72fr)_minmax(0,0.72fr)_minmax(0,0.82fr)_minmax(0,0.82fr)] items-center gap-2"
     >
       <div className="min-w-0 pl-2">
         <div className="flex items-start justify-between gap-2">
@@ -124,23 +149,29 @@ export function BudgetCategoryRow({
         inputMode="numeric"
         aria-label={`${row.categoryGroupName} ${row.categoryName} 本月預算`}
         value={String(row.allocated)}
-        onChange={(event) => {
-          const nextValue = Number(event.target.value.replace(/[^\d]/g, "") || 0);
-          setRows((current) =>
-            current.map((item) =>
-              item.budgetId === row.budgetId
-                ? {
-                    ...item,
-                    allocated: nextValue,
-                    remaining: nextValue + item.carryover - item.spent,
-                  }
-                : item,
-            ),
-          );
-          scheduleBudgetSave(row, nextValue);
-        }}
+        onChange={(event) => changeAllocated(Number(event.target.value.replace(/[^\d]/g, "") || 0))}
         className="h-9 w-full rounded-xs border border-outline-variant bg-surface px-2 text-center font-mono text-body-md tabular-nums text-on-surface outline-none focus:border-primary focus:border-2"
       />
+    </div>
+
+      {/* 手機上表格要左右捲，拉桿固定貼在畫面左邊、寬度不超過螢幕，不用捲就能拉，旁邊直接顯示目前金額。 */}
+      <div className="sticky left-0 mt-2 flex max-w-[calc(100vw-5rem)] items-center gap-3 px-2 lg:max-w-none">
+        <input
+          type="range"
+          min={0}
+          max={sliderMax}
+          step={BUDGET_SLIDER_STEP}
+          value={Math.min(row.allocated, sliderMax)}
+          aria-label={`${row.categoryGroupName} ${row.categoryName} 本月預算拉桿`}
+          aria-valuetext={`$${row.allocated.toLocaleString("en-US")}`}
+          onChange={(event) => changeAllocated(Number(event.target.value))}
+          className="h-6 min-w-0 flex-1 cursor-pointer accent-primary transition-opacity duration-m3-short hover:opacity-90 active:opacity-80 disabled:cursor-not-allowed disabled:opacity-40"
+        />
+        <span className="shrink-0 text-right font-mono text-label-sm tabular-nums text-on-surface-variant">
+          <span className="text-body-sm font-medium text-on-surface">${row.allocated.toLocaleString("en-US")}</span>
+          {" / "}${sliderMax.toLocaleString("en-US")}
+        </span>
+      </div>
     </div>
   );
 }

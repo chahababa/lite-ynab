@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { useRouter } from "next/navigation";
 
 import { fetchBudgetSuggestions, type BudgetSuggestion } from "@/lib/budgetSuggestion";
+import { fetchCategoryUsage, type CategoryUsage } from "@/lib/categoryUsage";
 import { fetchBudgetAllocationData, fetchBudgetReferenceData } from "@/lib/data";
 import type { BudgetRow, PaymentMethodOption } from "@/lib/types";
 import { getTodayInTaipei, shiftMonth, toMonthId } from "@/lib/utils";
@@ -28,6 +29,7 @@ export function useBudgetAllocationData({ supabase, router, setToast }: UseBudge
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethodOption[]>([]);
   const [previousReferenceMap, setPreviousReferenceMap] = useState<Record<string, PreviousReference>>({});
   const [suggestionMap, setSuggestionMap] = useState<Record<string, BudgetSuggestion>>({});
+  const [usageMap, setUsageMap] = useState<Record<string, CategoryUsage>>({});
 
   useEffect(() => {
     const {
@@ -50,11 +52,13 @@ export function useBudgetAllocationData({ supabase, router, setToast }: UseBudge
 
       try {
         const previousMonthId = shiftMonth(monthId, -1);
-        const [currentData, previousReferences, suggestions] = await Promise.all([
+        const [currentData, previousReferences, suggestions, usage] = await Promise.all([
           fetchBudgetAllocationData(supabase, monthId),
           fetchBudgetReferenceData(supabase, previousMonthId),
           // 建議只是輔助，讀不到就當作沒有建議，不擋整頁載入。
           fetchBudgetSuggestions(supabase, monthId).catch(() => ({})),
+          // 使用次數只用來排序與收合，讀不到就照原本順序全部顯示。
+          fetchCategoryUsage(supabase, getTodayInTaipei()).catch(() => ({})),
         ]);
 
         if (!active) {
@@ -77,6 +81,7 @@ export function useBudgetAllocationData({ supabase, router, setToast }: UseBudge
         setPaymentMethods(currentData.paymentMethods);
         setPreviousReferenceMap(nextReferenceMap);
         setSuggestionMap(suggestions);
+        setUsageMap(usage);
       } catch (error) {
         if (!active) {
           return;
@@ -148,6 +153,7 @@ export function useBudgetAllocationData({ supabase, router, setToast }: UseBudge
     setPaymentMethods,
     previousReferenceMap,
     suggestionMap,
+    usageMap,
     groupedRows,
     allocatedTotal,
     unallocated,

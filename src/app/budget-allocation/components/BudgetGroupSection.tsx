@@ -1,6 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
+
+import type { CategoryUsage } from "@/lib/categoryUsage";
+import type { BudgetRow } from "@/lib/types";
 
 import { BudgetCategoryRow } from "./BudgetCategoryRow";
 import { BudgetGroupMenu } from "./BudgetGroupMenu";
@@ -12,6 +16,8 @@ type BudgetGroupSectionProps = {
   collapsedGroups: Record<string, boolean>;
   toggleGroup: (groupId: string) => void;
   previousReferenceMap: Record<string, PreviousReference>;
+  /** 各項目的使用狀況；讀不到時是空的，所有項目都照原本順序顯示。 */
+  usageMap: Record<string, CategoryUsage>;
   groupMenu: GroupMenuHandlers;
   categoryRow: CategoryRowHandlers;
 };
@@ -22,9 +28,29 @@ export function BudgetGroupSection({
   collapsedGroups,
   toggleGroup,
   previousReferenceMap,
+  usageMap,
   groupMenu,
   categoryRow,
 }: BudgetGroupSectionProps) {
+  const [rareOpen, setRareOpen] = useState(false);
+
+  // 常用的排前面：依最近三個月的使用次數由多到少，次數一樣就維持原本順序。
+  const commonRows = group.rows
+    .filter((row) => !usageMap[row.categoryId]?.rarelyUsed)
+    .sort((a, b) => (usageMap[b.categoryId]?.recentCount ?? 0) - (usageMap[a.categoryId]?.recentCount ?? 0));
+  const rareRows = group.rows.filter((row) => usageMap[row.categoryId]?.rarelyUsed);
+  const rareAllocated = rareRows.reduce((sum, row) => sum + row.allocated, 0);
+
+  const renderRow = (row: BudgetRow) => (
+    <BudgetCategoryRow
+      key={row.budgetId}
+      row={row}
+      previous={previousReferenceMap[row.categoryId] ?? { allocated: 0, spent: 0 }}
+      pendingKey={pendingKey}
+      {...categoryRow}
+    />
+  );
+
   return (
     <section className="rounded-md border border-outline bg-surface">
       <div className="flex items-center justify-between gap-2 border-b border-outline px-4 py-3">
@@ -62,22 +88,30 @@ export function BudgetGroupSection({
           </div>
 
           <div className="space-y-2 pt-2">
-            {group.rows.map((row) => {
-              const previous = previousReferenceMap[row.categoryId] ?? {
-                allocated: 0,
-                spent: 0,
-              };
-              return (
-                <BudgetCategoryRow
-                  key={row.budgetId}
-                  row={row}
-                  previous={previous}
-                  pendingKey={pendingKey}
-                  {...categoryRow}
-                />
-              );
-            })}
+            {commonRows.map(renderRow)}
           </div>
+
+          {rareRows.length > 0 ? (
+            <div className="mt-3 rounded-sm border border-outline-variant">
+              <button
+                type="button"
+                aria-expanded={rareOpen}
+                onClick={() => setRareOpen((value) => !value)}
+                className="flex h-10 w-full items-center gap-2 rounded-sm px-3 text-left text-body-sm text-on-surface-variant transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10"
+              >
+                {rareOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                <span className="font-medium">很少用</span>
+                <span className="rounded-full bg-surface-container-low px-2 py-0.5 text-label-sm">{rareRows.length}</span>
+                <span className="text-label-sm">半年沒有記帳的項目</span>
+                {rareAllocated > 0 ? (
+                  <span className="ml-auto font-mono text-label-sm tabular-nums">
+                    本月預算 ${rareAllocated.toLocaleString("en-US")}
+                  </span>
+                ) : null}
+              </button>
+              {rareOpen ? <div className="space-y-2 p-2 pt-0">{rareRows.map(renderRow)}</div> : null}
+            </div>
+          ) : null}
           </div>
           <button
             type="button"

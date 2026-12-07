@@ -14,6 +14,18 @@ export function getErrorMessage(error: unknown) {
   return "發生未預期的錯誤";
 }
 
+/** 拉桿的刻度：每格 $100。 */
+export const BUDGET_SLIDER_STEP = 100;
+
+/**
+ * 拉桿的上限：取本月預算、固定預算、上月分配、上月支出、本月已支出中最大的一個再放大 1.5 倍，
+ * 進位到千位，最少 $5,000。要更高的金額可以直接在數字框輸入。
+ */
+export function computeBudgetSliderMax(references: number[]): number {
+  const highest = Math.max(0, ...references);
+  return Math.max(5000, Math.ceil((highest * 1.5) / 1000) * 1000);
+}
+
 type CategoryInsertClient = ReturnType<typeof import("@/lib/supabaseClient").getSupabaseBrowserClient>;
 
 /** Inserts a category (小項) plus its budget row for the month and returns the row to show on the page. */

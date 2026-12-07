@@ -60,6 +60,7 @@ export default function BudgetAllocationCompactPage() {
     setPaymentMethods,
     previousReferenceMap,
     suggestionMap,
+    usageMap,
     groupedRows,
     allocatedTotal,
     unallocated,
@@ -130,7 +131,7 @@ export default function BudgetAllocationCompactPage() {
             <p className="text-label-md text-on-surface-variant">預算分配</p>
             <p className="text-headline-sm">{formatMonthLabel(monthId)}</p>
             <p className="mt-1 max-w-2xl text-body-sm text-on-surface-variant lg:text-body-md">
-              桌機版把收入、批次動作與分類明細分欄呈現，減少上下捲動，滑鼠可直接點選本月預算與固定預算欄位。
+              每個項目可以拉拉桿或直接輸入數字調整本月預算；常用的項目排在前面，半年沒用的收在各大項底下的「很少用」。
             </p>
           </div>
           <MonthSwitcher
@@ -195,6 +196,7 @@ export default function BudgetAllocationCompactPage() {
                   collapsedGroups={collapsedGroups}
                   toggleGroup={toggleGroup}
                   previousReferenceMap={previousReferenceMap}
+                  usageMap={usageMap}
                   groupMenu={{
                     openGroupMenuId,
                     setOpenGroupMenuId,

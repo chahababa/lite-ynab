@@ -1,14 +1,15 @@
 ﻿// @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement } from "react";
 import type { AnchorHTMLAttributes } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import BudgetAllocationPage from "@/app/budget-allocation/page";
 
-const { fetchBudgetAllocationData, fetchBudgetReferenceData, fetchBudgetSuggestions, routerValue, db } = vi.hoisted(() => ({
+const { fetchBudgetAllocationData, fetchBudgetReferenceData, fetchBudgetSuggestions, fetchCategoryUsage, routerValue, db } = vi.hoisted(() => ({
   fetchBudgetSuggestions: vi.fn(),
+  fetchCategoryUsage: vi.fn(),
   // Records every insert/delete and lets a test decide what a query returns.
   db: {
     calls: [] as { table: string; op: string; payload?: unknown }[],
@@ -39,6 +40,8 @@ vi.mock("@/lib/budgetSuggestion", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/lib/budgetSuggestion")>();
   return { ...original, fetchBudgetSuggestions };
 });
+
+vi.mock("@/lib/categoryUsage", () => ({ fetchCategoryUsage }));
 
 vi.mock("@/lib/supabaseClient", () => ({
   getSupabaseBrowserClient: () => ({
@@ -143,6 +146,7 @@ describe("BudgetAllocationPage", () => {
       },
     ]);
     fetchBudgetSuggestions.mockResolvedValue({});
+    fetchCategoryUsage.mockResolvedValue({});
   });
 
   it("renders summary and monthly planning actions", async () => {
@@ -161,7 +165,7 @@ describe("BudgetAllocationPage", () => {
 
     const workspace = await screen.findByTestId("budget-allocation-desktop-workspace");
     expect(workspace).toHaveClass("lg:grid-cols-[360px_minmax(0,1fr)]");
-    expect(screen.getByText(/桌機版把收入、批次動作與分類明細分欄呈現/)).toBeInTheDocument();
+    expect(screen.getByText(/可以拉拉桿或直接輸入數字調整本月預算/)).toBeInTheDocument();
     expect(screen.getByText("本月預算")).toBeInTheDocument();
     expect(screen.getByText("固定預算")).toBeInTheDocument();
   });
@@ -295,5 +299,57 @@ describe("BudgetAllocationPage", () => {
     expect(await screen.findByText("已依建議調整 1 個小項的預算。")).toBeInTheDocument();
     expect(db.calls).toEqual([{ table: "budgets", op: "update", payload: { allocated: 2500 } }]);
     expect(screen.getByRole("textbox", { name: "個人 飲食 本月預算" })).toHaveValue("2500");
+  });
+
+  it("每個小項有一條拉桿，拉動後數字框跟著變並自動儲存", async () => {
+    render(createElement(BudgetAllocationPage));
+
+    const slider = await screen.findByRole("slider", { name: "個人 飲食 本月預算拉桿" });
+    expect(slider).toHaveValue("1200");
+    expect(slider).toHaveAttribute("max", "5000");
+
+    fireEvent.change(slider, { target: { value: "3000" } });
+
+    expect(screen.getByRole("textbox", { name: "個人 飲食 本月預算" })).toHaveValue("3000");
+    await waitFor(() => expect(db.calls).toHaveLength(1), { timeout: 2000 });
+    expect(db.calls).toEqual([{ table: "budgets", op: "update", payload: { allocated: 3000 } }]);
+  });
+
+  it("數字框輸入超過拉桿上限時，拉桿上限跟著放大", async () => {
+    render(createElement(BudgetAllocationPage));
+
+    fireEvent.change(await screen.findByRole("textbox", { name: "個人 飲食 本月預算" }), { target: { value: "30000" } });
+
+    const slider = screen.getByRole("slider", { name: "個人 飲食 本月預算拉桿" });
+    expect(slider).toHaveAttribute("max", "45000");
+    expect(slider).toHaveValue("30000");
+  });
+
+  it("常用的小項排前面，半年沒用的收進預設收合的「很少用」", async () => {
+    const base = (await fetchBudgetAllocationData()).budgetRows[0];
+    const row = (id: string, name: string) => ({ ...base, budgetId: `budget-${id}`, categoryId: `cat-${id}`, categoryName: name });
+    fetchBudgetAllocationData.mockResolvedValue({
+      ...(await fetchBudgetAllocationData()),
+      budgetRows: [row("gas", "油錢"), row("wish", "欲望"), row("food", "飲食"), row("new", "剛新增")],
+    });
+    fetchCategoryUsage.mockResolvedValue({
+      "cat-gas": { recentCount: 0, rarelyUsed: true },
+      "cat-wish": { recentCount: 28, rarelyUsed: false },
+      "cat-food": { recentCount: 157, rarelyUsed: false },
+    });
+    render(createElement(BudgetAllocationPage));
+
+    await screen.findByRole("button", { name: "飲食 設定" });
+    const names = screen.getAllByRole("button", { name: / 設定$/ }).map((button) => button.getAttribute("aria-label"));
+    expect(names).toEqual(["個人 設定", "飲食 設定", "欲望 設定", "剛新增 設定"]);
+
+    const rareToggle = screen.getByRole("button", { name: /很少用/ });
+    expect(rareToggle).toHaveAttribute("aria-expanded", "false");
+    expect(rareToggle).toHaveTextContent("本月預算 $1,200");
+
+    fireEvent.click(rareToggle);
+
+    expect(screen.getByRole("button", { name: "油錢 設定" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "個人 油錢 本月預算" })).toHaveValue("1200");
   });
 });

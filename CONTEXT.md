@@ -31,8 +31,8 @@ Matt 的原話重點：調整預算的介面要比較方便；房租、訂閱這
    - 房租：玉山銀行個人帳戶轉帳，每月金額一樣，每月 10 號前付。預設每月 10 號自動入帳。
    - 金額會變動的費用先進待確認、不直接入帳（這是 Claude 替 Matt 選的預設，Matt 沒反對）。
    - 現有欄位 `categories.is_auto`／`auto_amount` 是「固定預算金額」，不是自動記帳，別混用。
-2. **預算分配頁每個項目加一條可以拉的 bar**，保留數字輸入（`src/app/budget-allocation/`，`components/BudgetCategoryRow.tsx`、`hooks/useBudgetAutosave.ts`）。
-3. **常用的項目排前面**：依最近三個月使用次數自動排序；半年沒用的收進預設收合的「很少用」區塊。
+2. （12/7 已上線）**預算分配頁每個項目加一條可以拉的 bar**，保留數字輸入（`src/app/budget-allocation/`，`components/BudgetCategoryRow.tsx`、`hooks/useBudgetAutosave.ts`）。
+3. （12/7 已上線，只做在預算分配頁）**常用的項目排前面**：依最近三個月使用次數自動排序；半年沒用的收進預設收合的「很少用」區塊。
 4. **訂閱辨識**：從已收進來的刷卡紀錄找出每月重複扣款，提示設成自動歸類。不另外讀訂閱收據信或玉山轉帳通知信（Claude 的建議，Matt 沒反對）。
 5. **分類整理**：列成清單讓 Matt 逐項決定，同意才改正式資料。
 
