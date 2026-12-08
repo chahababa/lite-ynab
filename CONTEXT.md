@@ -32,7 +32,7 @@ Matt 的原話重點：調整預算的介面要比較方便；房租、訂閱這
    - 正式資料（Matt 12/8 同意）：建了一條「房租」$35,000／每月 10 號／固定的帳單花費-房租🏠／玉山個人帳戶／從 2026-12 開始；補記 2026-06 ～ 11 六筆房租（`source = recurring`、`metadata.recurring.backfill = "2026-12-08"`）。12 月那筆等 12/10 排程自己記。
    - **還沒驗證**：排程第一次自己跑（12/9 08:00）有沒有成功；12/10 有沒有自動記房租並收到 Telegram。設定頁在本機只看過未登入的版面，登入後的實際操作還沒有人試過。
    - 投資存款每月 $100,000：Matt 給了金額，但還沒說每月幾號、從哪個帳戶、記到哪個分類（今年沒有任何「投資」大項的存款紀錄可參考），所以還沒建，等他回答或自己在頁面上加。
-   - MCP 入口要等 Matt 在 Railway 的 `lite-ynab` 服務設好 `AGENT_MCP_SECRET` 才會啟用；啟用後還沒用真實資料驗證過。
+   - MCP 入口已啟用（2026-12-08）：Matt 要求代為操作，由 Claude 用 Railway CLI 在本機產生隨機金鑰直接存進 `lite-ynab` 服務的 `AGENT_MCP_SECRET`，金鑰沒有顯示在對話或寫進任何檔案。已用正式資料驗證只讀工具（`tools/list`、`list_fixed_expenses`、`get_month_summary`）都正常，沒帶金鑰回 401；會寫入的工具還沒在正式站試過。剩下要 Matt 做：到 Railway Variables 複製金鑰，貼給 Grok bot 並存到 Notion「API 金鑰管理」。
    - 現有欄位 `categories.is_auto`／`auto_amount` 是「固定預算金額」，不是自動記帳，別混用。
 2. （12/7 已上線）**預算分配頁每個項目加一條可以拉的 bar**，保留數字輸入（`src/app/budget-allocation/`，`components/BudgetCategoryRow.tsx`、`hooks/useBudgetAutosave.ts`）。
 3. （12/7 已上線，只做在預算分配頁）**常用的項目排前面**：依最近三個月使用次數自動排序；半年沒用的收進預設收合的「很少用」區塊。
