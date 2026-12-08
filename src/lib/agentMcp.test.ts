@@ -12,7 +12,7 @@ function fakeSupabase(respond: (call: Call) => { data?: unknown; error?: unknown
     for (const method of ["order", "limit", "range", "gte", "lte", "lt"]) chain[method] = pass;
     chain.select = pass;
     chain.eq = (column: string, value: unknown) => ((call.filters[column] = value), chain);
-    for (const op of ["insert", "update", "upsert"] as const) {
+    for (const op of ["insert", "update", "upsert", "delete"] as const) {
       chain[op] = (payload: unknown) => ((call.op = op), (call.payload = payload), chain);
     }
     chain.single = pass;
@@ -82,7 +82,7 @@ describe("MCP protocol", () => {
     expect(await handleMcpMessage({ jsonrpc: "2.0", method: "notifications/initialized" }, context)).toBeNull();
   });
 
-  it("lists the tools and offers no delete tool", async () => {
+  it("lists the tools and offers no tool that deletes transactions", async () => {
     const response = await handleMcpMessage({ jsonrpc: "2.0", id: 2, method: "tools/list" }, context);
     const names = (response as { result: { tools: { name: string }[] } }).result.tools.map((tool) => tool.name);
     expect(names).toEqual([
@@ -94,6 +94,11 @@ describe("MCP protocol", () => {
       "set_budget",
       "list_fixed_expenses",
       "save_fixed_expense",
+      "add_category",
+      "update_category",
+      "rename_group",
+      "delete_category",
+      "delete_group",
     ]);
   });
 
@@ -382,5 +387,181 @@ describe("MCP fixed expense tools", () => {
     expect((await call(client, "save_fixed_expense", { name: "房租", amount: 0 })).isError).toBe(true);
     expect((await call(client, "save_fixed_expense", { name: "房租", amountMode: "sometimes" })).isError).toBe(true);
     expect(calls.some((c) => c.op !== "select")).toBe(false);
+  });
+});
+
+describe("MCP category tools", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  const GROUPS = [
+    { id: "g-personal", name: "個人", sort_order: 10 },
+    { id: "g-home", name: "家庭", sort_order: 20 },
+    { id: "g-empty", name: "舊的", sort_order: 30 },
+  ];
+  const STRUCTURE = [
+    { id: "c-food", name: "飲食", sort_order: 10, category_group_id: "g-personal" },
+    { id: "c-guitar", name: "吉他", sort_order: 20, category_group_id: "g-personal" },
+    { id: "c-home-food", name: "飲食", sort_order: 10, category_group_id: "g-home" },
+  ];
+  /** 讀取回傳固定的結構；寫入交給各測試決定。 */
+  const world = (writes: (call: Call) => { data?: unknown; error?: unknown } | null = () => null) =>
+    fakeSupabase((c) => {
+      if (c.op !== "select") return writes(c) ?? { data: [{ id: "new-id" }] };
+      if (c.table === "category_groups") return { data: GROUPS };
+      if (c.table === "categories" && !("category_group_id" in c.filters)) return { data: STRUCTURE };
+      return writes(c) ?? { data: [] };
+    });
+  const writesOf = (calls: Call[]) => calls.filter((c) => c.op !== "select");
+
+  it("list_options also lists the groups", async () => {
+    const { client } = fakeSupabase((c) => (c.table === "category_groups" ? { data: GROUPS } : (options(c) ?? {})));
+    expect((await call(client, "list_options", {})).json().groups).toEqual(["個人", "家庭", "舊的"]);
+  });
+
+  it("add_category adds a category at the end of an existing group with a zero budget for this month", async () => {
+    const { client, calls } = world((c) => (c.table === "categories" && c.op === "insert" ? { data: { id: "c-new" } } : null));
+    const result = await call(client, "add_category", { group: "個人", name: "健身" });
+
+    expect(result.json()).toEqual({ created: true, groupCreated: false, category: "個人/健身" });
+    const [insert, budget] = writesOf(calls);
+    expect(insert).toMatchObject({
+      table: "categories",
+      op: "insert",
+      payload: { user_id: "user-1", category_group_id: "g-personal", name: "健身", sort_order: 30 },
+    });
+    expect(budget).toMatchObject({
+      table: "budgets",
+      op: "upsert",
+      payload: { user_id: "user-1", month_id: "2026-12", category_id: "c-new", allocated: 0 },
+    });
+  });
+
+  it("add_category creates a new group only when createGroup is set", async () => {
+    const refused = world();
+    const first = await call(refused.client, "add_category", { group: "寵物", name: "飼料" });
+    expect(first.isError).toBe(true);
+    expect(first.text).toContain("createGroup");
+    expect(writesOf(refused.calls)).toHaveLength(0);
+
+    const { client, calls } = world((c) =>
+      c.table === "category_groups" && c.op === "insert"
+        ? { data: { id: "g-pet", name: "寵物", sort_order: 40 } }
+        : c.table === "categories" && c.op === "insert"
+          ? { data: { id: "c-new" } }
+          : null,
+    );
+    const result = await call(client, "add_category", { group: "寵物", name: "飼料", createGroup: true });
+    expect(result.json()).toEqual({ created: true, groupCreated: true, category: "寵物/飼料" });
+    expect(writesOf(calls)[0]).toMatchObject({
+      table: "category_groups",
+      op: "insert",
+      payload: { user_id: "user-1", name: "寵物", sort_order: 40 },
+    });
+    expect(writesOf(calls)[1]).toMatchObject({ table: "categories", payload: { category_group_id: "g-pet", sort_order: 10 } });
+  });
+
+  it("add_category removes the group it just created when the category cannot be created", async () => {
+    const { client, calls } = world((c) =>
+      c.table === "category_groups" && c.op === "insert"
+        ? { data: { id: "g-pet", name: "寵物", sort_order: 40 } }
+        : c.table === "categories" && c.op === "insert"
+          ? { error: { code: "XX000" } }
+          : null,
+    );
+    expect((await call(client, "add_category", { group: "寵物", name: "飼料", createGroup: true })).isError).toBe(true);
+    expect(writesOf(calls).at(-1)).toMatchObject({ table: "category_groups", op: "delete", filters: { user_id: "user-1", id: "g-pet" } });
+  });
+
+  it("add_category refuses duplicates and bad names without writing", async () => {
+    const { client, calls } = world();
+    expect((await call(client, "add_category", { group: "個人", name: "飲食" })).text).toContain("已經有");
+    expect((await call(client, "add_category", { group: "個人", name: "a/b" })).isError).toBe(true);
+    expect((await call(client, "add_category", { group: "個人", name: "長".repeat(31) })).isError).toBe(true);
+    expect(writesOf(calls)).toHaveLength(0);
+  });
+
+  it("update_category moves a category to another group, keeping its id", async () => {
+    const { client, calls } = world();
+    const result = await call(client, "update_category", { category: "個人/吉他", toGroup: "家庭" });
+
+    expect(result.json()).toEqual({ updated: true, groupCreated: false, before: "個人/吉他", category: "家庭/吉他" });
+    expect(writesOf(calls)).toHaveLength(1);
+    expect(writesOf(calls)[0]).toMatchObject({
+      table: "categories",
+      op: "update",
+      filters: { user_id: "user-1", id: "c-guitar" },
+      payload: { category_group_id: "g-home", sort_order: 20 },
+    });
+  });
+
+  it("update_category refuses a move that would collide unless it is renamed at the same time", async () => {
+    const { client, calls } = world();
+    const refused = await call(client, "update_category", { category: "個人/飲食", toGroup: "家庭" });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain("newName");
+    expect(writesOf(calls)).toHaveLength(0);
+
+    const result = await call(client, "update_category", { category: "個人/飲食", toGroup: "家庭", newName: "我的飲食" });
+    expect(result.json().category).toBe("家庭/我的飲食");
+    expect(writesOf(calls)[0].payload).toMatchObject({ name: "我的飲食", category_group_id: "g-home" });
+  });
+
+  it("update_category can rename in place and rejects a no-op or an unknown group", async () => {
+    const { client, calls } = world();
+    const renamed = await call(client, "update_category", { category: "吉他", newName: "樂器" });
+    expect(renamed.json()).toMatchObject({ before: "個人/吉他", category: "個人/樂器" });
+    expect(writesOf(calls)[0].payload).toEqual({ name: "樂器" });
+
+    expect((await call(client, "update_category", { category: "吉他", toGroup: "個人" })).isError).toBe(true);
+    expect((await call(client, "update_category", { category: "吉他" })).isError).toBe(true);
+    expect((await call(client, "update_category", { category: "吉他", toGroup: "不存在" })).text).toContain("createGroup");
+    expect(writesOf(calls)).toHaveLength(1);
+  });
+
+  it("rename_group renames a group and refuses a name that is already taken", async () => {
+    const { client, calls } = world();
+    const result = await call(client, "rename_group", { group: "個人", newName: "自己" });
+    expect(result.json()).toEqual({ updated: true, before: "個人", group: "自己", categories: 2 });
+    expect(writesOf(calls)[0]).toMatchObject({
+      table: "category_groups",
+      op: "update",
+      filters: { user_id: "user-1", id: "g-personal" },
+      payload: { name: "自己" },
+    });
+    expect((await call(client, "rename_group", { group: "個人", newName: "家庭" })).isError).toBe(true);
+    expect(writesOf(calls)).toHaveLength(1);
+  });
+
+  it("delete_category only deletes a category that was never used", async () => {
+    const used = world((c) => (c.table === "transactions" ? { data: [{ id: "tx-1" }] } : null));
+    const refused = await call(used.client, "delete_category", { category: "個人/吉他" });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain("交易");
+    expect(writesOf(used.calls)).toHaveLength(0);
+
+    const inRule = world((c) => (c.table === "recurring_expenses" ? { data: [{ id: "rule-1" }] } : null));
+    expect((await call(inRule.client, "delete_category", { category: "個人/吉他" })).text).toContain("固定費用");
+    expect(writesOf(inRule.calls)).toHaveLength(0);
+
+    const { client, calls } = world();
+    expect((await call(client, "delete_category", { category: "個人/吉他" })).json()).toEqual({ deleted: true, category: "個人/吉他" });
+    expect(writesOf(calls)).toEqual([
+      expect.objectContaining({ table: "categories", op: "delete", filters: { user_id: "user-1", id: "c-guitar" } }),
+    ]);
+  });
+
+  it("delete_group only deletes an empty group", async () => {
+    const { client, calls } = world();
+    const refused = await call(client, "delete_group", { group: "個人" });
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain("2 個小項");
+    expect(writesOf(calls)).toHaveLength(0);
+
+    expect((await call(client, "delete_group", { group: "舊的" })).json()).toEqual({ deleted: true, group: "舊的" });
+    expect(writesOf(calls)).toEqual([
+      expect.objectContaining({ table: "category_groups", op: "delete", filters: { user_id: "user-1", id: "g-empty" } }),
+    ]);
   });
 });

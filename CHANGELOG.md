@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+- MCP 新增調整分類的工具：`add_category`（新增小項，可同時新增大項）、`update_category`（搬到另一個大項或改名）、`rename_group`、`delete_category`（只限從沒用過的小項）、`delete_group`（只限空的大項）；`list_options` 多回傳大項清單。搬移與改名不影響已記的帳與預算。不需要改資料庫結構。
+
 - 記一筆的「其他分類」選單：180 天沒有記帳的分類收進最下面預設收合的「很少用」，搜尋時照常找得到；分類本身都保留，不改資料
 - 新增「固定費用」（設定 → 固定費用，`/settings/recurring-expenses`）：房租這類每月固定、沒有刷卡通知的費用，設定金額、每月幾號、分類、付款方式後，到期由排程自動記一筆並發 Telegram；同一條費用一個月只會記一次，同分類同金額已經手動記過就不重複記；金額會變的到期只提醒，在頁面確認金額才入帳；可隨時改金額、暫停、刪除
 - 新增排程端點 `POST /api/cron/recurring-expenses`（Bearer `CRON_SECRET`）與 GitHub workflow `recurring-expenses.yml`（每天 08:00 台北時間）

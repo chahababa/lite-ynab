@@ -11,7 +11,8 @@ const INSTRUCTIONS = [
   "這是 Matt 的個人記帳本（Lite YNAB），金額單位是新台幣元。",
   "記帳或改預算前先用 list_options 取得分類與付款方式的正確名稱。",
   "固定費用（房租、訂閱）每月記帳時一定要帶 dedupeKey（例如 rent-2026-12），避免重複記帳；不確定記了沒，先用 list_transactions 查。",
-  "只能修改 agent 自己記的交易；沒有刪除功能。記錯請用 update_transaction 修正。",
+  "只能修改 agent 自己記的交易；不能刪除交易。記錯請用 update_transaction 修正。",
+  "使用者要調整分類時：新增用 add_category，搬到別的大項或改名用 update_category，大項改名用 rename_group。只有使用者明確說要新增大項時才帶 createGroup: true。刪除只限從沒用過的小項與空的大項，其他情況請使用者自己在 App 處理。",
 ].join("\n");
 
 type JsonRpcId = string | number | null;

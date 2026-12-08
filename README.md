@@ -202,7 +202,7 @@ npm run test
 
 ## 給 AI agent 接的 MCP 入口
 
-`POST /api/mcp` 讓外部 AI agent（例如 Grok）查帳、記帳、修正自己記的帳、調整預算、查詢與調整固定費用。以獨立的 `AGENT_MCP_SECRET` 保護，未設定時一律回 401；沒有刪除功能。工具清單、接法與防重複記帳的規則見 `docs/agent-mcp.md`。
+`POST /api/mcp` 讓外部 AI agent（例如 Grok）查帳、記帳、修正自己記的帳、調整預算、查詢與調整固定費用、調整分類（新增大項／小項、把小項搬到另一個大項、改名）。以獨立的 `AGENT_MCP_SECRET` 保護，未設定時一律回 401；不能刪除交易，分類只能刪從沒用過的。工具清單、接法與防重複記帳的規則見 `docs/agent-mcp.md`。
 
 ## 每日交易 Google Sheets 備份
 

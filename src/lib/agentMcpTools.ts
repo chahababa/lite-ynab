@@ -16,7 +16,9 @@ import { getTodayInTaipei, monthDateRange, toMonthId } from "./utils";
  * - agent 記的帳沿用既有的 source = 'hermes'，不需要改資料庫結構；
  *   修改也只限 agent 自己記的帳，不能動手記或刷卡匯入的交易。
  * - 固定費用（每月自動記帳的設定）可以查、新增、修改、暫停，不能刪除。
- * - 刻意沒有刪除交易、改分類的工具。
+ * - 分類可以新增、搬到別的大項、改名；刪除只限從來沒用過的小項與空的大項
+ *   （刪除分類會連帶刪掉它的交易，所以用過的一律拒絕）。
+ * - 刻意沒有刪除交易的工具。
  */
 
 export type AgentToolContext = { supabase: SupabaseClient; userId: string; today?: string };
@@ -161,12 +163,20 @@ async function findBySourceId({ supabase, userId }: AgentToolContext, sourceId: 
 
 const listOptions: AgentTool = {
   name: "list_options",
-  description: "列出可用的分類（大項/小項）與付款方式。記帳或改預算前先查，名稱要完全一致。",
+  description: "列出可用的大項（groups）、分類（大項/小項）與付款方式。記帳、改預算或調整分類前先查，名稱要完全一致。",
   inputSchema: { type: "object", properties: {}, additionalProperties: false },
   readOnly: true,
   async run(_args, context) {
-    const { categories, paymentMethods } = await loadOptions(context);
-    return { categories: categories.map((c) => c.label), paymentMethods: paymentMethods.map((p) => p.label) };
+    const [{ categories, paymentMethods }, groupsResult] = await Promise.all([
+      loadOptions(context),
+      context.supabase.from("category_groups").select("name").eq("user_id", context.userId).order("sort_order"),
+    ]);
+    if (groupsResult.error) throw groupsResult.error;
+    return {
+      groups: ((groupsResult.data ?? []) as { name: string }[]).map((g) => g.name),
+      categories: categories.map((c) => c.label),
+      paymentMethods: paymentMethods.map((p) => p.label),
+    };
   },
 };
 
@@ -582,6 +592,328 @@ const saveFixedExpense: AgentTool = {
   },
 };
 
+type GroupRow = { id: string; name: string; sort_order: number };
+type StructureCategory = { id: string; name: string; sort_order: number; category_group_id: string };
+
+/** 大項與小項的完整結構（含底下沒有小項的大項）。 */
+async function loadStructure({ supabase, userId }: AgentToolContext) {
+  const [groupsResult, categoriesResult] = await Promise.all([
+    supabase.from("category_groups").select("id,name,sort_order").eq("user_id", userId).order("sort_order"),
+    supabase.from("categories").select("id,name,sort_order,category_group_id").eq("user_id", userId).order("sort_order"),
+  ]);
+  if (groupsResult.error) throw groupsResult.error;
+  if (categoriesResult.error) throw categoriesResult.error;
+  const groups = (groupsResult.data ?? []) as GroupRow[];
+  const categories = (categoriesResult.data ?? []) as StructureCategory[];
+  const groupName = new Map(groups.map((group) => [group.id, group.name]));
+  const options: Option[] = categories.map((row) => {
+    const name = groupName.get(row.category_group_id);
+    return { id: row.id, name: row.name, label: name ? `${name}/${row.name}` : row.name };
+  });
+  return { groups, categories, options };
+}
+type Structure = Awaited<ReturnType<typeof loadStructure>>;
+
+/** 大項、小項的新名稱：1～30 字，不能含「/」（「大項/小項」靠它分隔）。 */
+function newNameArg(args: Record<string, unknown>, key: string): string | undefined {
+  const value = text(args, key);
+  if (value === undefined) return undefined;
+  if (value.length > 30) throw new AgentToolError(`${key} 太長（最多 30 字）`);
+  if (/[/／>]/.test(value)) throw new AgentToolError(`${key} 不能包含「/」或「>」`);
+  return value;
+}
+
+function findGroup(structure: Structure, requested: string) {
+  const wanted = normalize(requested);
+  return structure.groups.find((group) => normalize(group.name) === wanted) ?? null;
+}
+
+function requireGroup(structure: Structure, requested: string) {
+  const group = findGroup(structure, requested);
+  if (!group) {
+    throw new AgentToolError(`找不到大項「${requested}」。現有的大項：${structure.groups.map((g) => g.name).join("、") || "（沒有）"}`);
+  }
+  return group;
+}
+
+const nextSortOrder = (rows: { sort_order: number }[]) => rows.reduce((max, row) => Math.max(max, Number(row.sort_order) || 0), 0) + 10;
+
+function categoriesIn(structure: Structure, groupId: string) {
+  return structure.categories.filter((category) => category.category_group_id === groupId);
+}
+
+/** 找到大項；找不到時只有 createGroup 為 true 才新增（避免打錯字就多出一個大項）。 */
+async function resolveOrCreateGroup(context: AgentToolContext, structure: Structure, args: Record<string, unknown>, key: string) {
+  const requested = requiredText(args, key);
+  const existing = findGroup(structure, requested);
+  if (existing) return { group: existing, created: false };
+  if (args.createGroup !== true) {
+    throw new AgentToolError(
+      `找不到大項「${requested}」。現有的大項：${structure.groups.map((g) => g.name).join("、") || "（沒有）"}。確定要新增這個大項的話，請帶 createGroup: true。`,
+    );
+  }
+  const name = newNameArg(args, key) as string;
+  const { data, error } = await context.supabase
+    .from("category_groups")
+    .insert({ user_id: context.userId, name, sort_order: nextSortOrder(structure.groups) })
+    .select("id,name,sort_order")
+    .single();
+  if (error) {
+    if (error.code === "23505") throw new AgentToolError(`已經有「${name}」這個大項了`);
+    throw error;
+  }
+  return { group: data as GroupRow, created: true };
+}
+
+async function removeGroup(context: AgentToolContext, groupId: string) {
+  const { error } = await context.supabase.from("category_groups").delete().eq("user_id", context.userId).eq("id", groupId);
+  if (error) console.error("[mcp] failed to remove the group created for a failed request", { code: error.code });
+}
+
+const GROUP_ARG = { type: "string", description: "大項名稱，以 list_options 的 groups 為準" };
+const CREATE_GROUP_ARG = { type: "boolean", description: "大項不存在時是否新增。只有使用者明確要新增大項時才設 true" };
+
+const addCategory: AgentTool = {
+  name: "add_category",
+  description:
+    "在某個大項底下新增一個小項（分類）。要「新增大項」也用這個工具：帶 createGroup: true，並給它第一個小項的名稱（大項底下至少要有一個小項才會顯示在 App）。新的小項預算是 0，不影響任何已記的帳。",
+  inputSchema: {
+    type: "object",
+    properties: {
+      group: GROUP_ARG,
+      name: { type: "string", description: "新小項的名稱（最多 30 字，不能含「/」）" },
+      createGroup: CREATE_GROUP_ARG,
+    },
+    required: ["group", "name"],
+    additionalProperties: false,
+  },
+  readOnly: false,
+  async run(args, context) {
+    const name = newNameArg(args, "name");
+    if (!name) throw new AgentToolError("缺少 name");
+    const structure = await loadStructure(context);
+    const existingGroup = findGroup(structure, requiredText(args, "group"));
+    if (existingGroup && categoriesIn(structure, existingGroup.id).some((c) => normalize(c.name) === normalize(name))) {
+      throw new AgentToolError(`「${existingGroup.name}」底下已經有「${name}」了`);
+    }
+    const { group, created } = await resolveOrCreateGroup(context, structure, args, "group");
+
+    const { data, error } = await context.supabase
+      .from("categories")
+      .insert({
+        user_id: context.userId,
+        category_group_id: group.id,
+        name,
+        is_auto: false,
+        auto_amount: 0,
+        is_quick: false,
+        sort_order: nextSortOrder(categoriesIn(structure, group.id)),
+      })
+      .select("id")
+      .single();
+    if (error || !data) {
+      // 小項沒建成，就把剛剛為它新增的大項收回，不留下空的大項。
+      if (created) await removeGroup(context, group.id);
+      if (error?.code === "23505") throw new AgentToolError(`「${group.name}」底下已經有「${name}」了`);
+      throw error ?? new Error("insert category returned no row");
+    }
+
+    // 跟 App 一樣順手建好本月的預算列（金額 0）；失敗不影響分類本身，預算頁打開時會自己補。
+    const budget = await context.supabase.from("budgets").upsert(
+      {
+        user_id: context.userId,
+        month_id: toMonthId(context.today ?? getTodayInTaipei()),
+        category_id: (data as { id: string }).id,
+        allocated: 0,
+      },
+      { onConflict: "user_id,month_id,category_id", ignoreDuplicates: true },
+    );
+    if (budget.error) console.error("[mcp] add_category could not create the budget row", { code: budget.error.code });
+
+    return { created: true, groupCreated: created, category: `${group.name}/${name}` };
+  },
+};
+
+const updateCategory: AgentTool = {
+  name: "update_category",
+  description:
+    "把一個小項（分類）搬到另一個大項，或改名。已經記的帳、預算、固定費用都會跟著這個小項走，不會遺失。搬到不存在的大項時要帶 createGroup: true。",
+  inputSchema: {
+    type: "object",
+    properties: {
+      category: { type: "string", description: "要改的小項，建議用「大項/小項」" },
+      toGroup: { type: "string", description: "要搬去的大項名稱" },
+      newName: { type: "string", description: "小項的新名稱（最多 30 字，不能含「/」）" },
+      createGroup: CREATE_GROUP_ARG,
+    },
+    required: ["category"],
+    additionalProperties: false,
+  },
+  readOnly: false,
+  async run(args, context) {
+    const newName = newNameArg(args, "newName");
+    const toGroupName = text(args, "toGroup");
+    if (!newName && !toGroupName) throw new AgentToolError("請填 toGroup（搬到哪個大項）或 newName（新名稱）");
+
+    const structure = await loadStructure(context);
+    const target = resolveOption(structure.options, requiredText(args, "category"), "分類");
+    const current = structure.categories.find((category) => category.id === target.id) as StructureCategory;
+    const finalName = newName ?? current.name;
+
+    const knownGroup = toGroupName ? findGroup(structure, toGroupName) : null;
+    const finalGroupId = toGroupName ? knownGroup?.id : current.category_group_id;
+    if (finalGroupId === current.category_group_id && finalName === current.name) {
+      throw new AgentToolError(`「${target.label}」已經是這樣了，沒有需要修改的地方`);
+    }
+    if (
+      finalGroupId &&
+      categoriesIn(structure, finalGroupId).some((c) => c.id !== current.id && normalize(c.name) === normalize(finalName))
+    ) {
+      throw new AgentToolError(`目的地大項底下已經有「${finalName}」了，請同時用 newName 改一個名稱`);
+    }
+
+    const changes: Record<string, unknown> = {};
+    if (finalName !== current.name) changes.name = finalName;
+    let group: GroupRow | null = null;
+    let groupCreated = false;
+    if (toGroupName) {
+      ({ group, created: groupCreated } = await resolveOrCreateGroup(context, structure, args, "toGroup"));
+      if (group.id !== current.category_group_id) {
+        changes.category_group_id = group.id;
+        changes.sort_order = nextSortOrder(categoriesIn(structure, group.id));
+      }
+    }
+
+    const { data, error } = await context.supabase
+      .from("categories")
+      .update(changes)
+      .eq("user_id", context.userId)
+      .eq("id", current.id)
+      .select("id");
+    if (error || (data ?? []).length === 0) {
+      if (groupCreated && group) await removeGroup(context, group.id);
+      if (error?.code === "23505") throw new AgentToolError(`目的地大項底下已經有「${finalName}」了，請同時用 newName 改一個名稱`);
+      throw error ?? new AgentToolError("找不到這個小項，可能剛被刪除。請用 list_options 重新查。");
+    }
+
+    const groupLabel = group?.name ?? structure.groups.find((g) => g.id === current.category_group_id)?.name ?? "";
+    return { updated: true, groupCreated, before: target.label, category: `${groupLabel}/${finalName}` };
+  },
+};
+
+const renameGroup: AgentTool = {
+  name: "rename_group",
+  description: "把一個大項改名。底下的小項、已經記的帳和預算都不變。",
+  inputSchema: {
+    type: "object",
+    properties: { group: GROUP_ARG, newName: { type: "string", description: "大項的新名稱（最多 30 字，不能含「/」）" } },
+    required: ["group", "newName"],
+    additionalProperties: false,
+  },
+  readOnly: false,
+  async run(args, context) {
+    const newName = newNameArg(args, "newName");
+    if (!newName) throw new AgentToolError("缺少 newName");
+    const structure = await loadStructure(context);
+    const group = requireGroup(structure, requiredText(args, "group"));
+    if (group.name === newName) throw new AgentToolError(`大項已經叫「${newName}」了`);
+    if (structure.groups.some((g) => g.id !== group.id && normalize(g.name) === normalize(newName))) {
+      throw new AgentToolError(`已經有另一個大項叫「${newName}」了。要合併的話，請用 update_category 把小項一個一個搬過去。`);
+    }
+    const { data, error } = await context.supabase
+      .from("category_groups")
+      .update({ name: newName })
+      .eq("user_id", context.userId)
+      .eq("id", group.id)
+      .select("id");
+    if (error) {
+      if (error.code === "23505") throw new AgentToolError(`已經有另一個大項叫「${newName}」了`);
+      throw error;
+    }
+    if ((data ?? []).length === 0) throw new AgentToolError("找不到這個大項，可能剛被刪除。請用 list_options 重新查。");
+    return { updated: true, before: group.name, group: newName, categories: categoriesIn(structure, group.id).length };
+  },
+};
+
+/** 這個小項有沒有被用到：任何一筆交易、固定費用或刷卡自動歸類規則。有的話不能刪。 */
+async function categoryUsage(context: AgentToolContext, categoryId: string) {
+  const check = (table: string) =>
+    context.supabase.from(table).select("id").eq("user_id", context.userId).eq("category_id", categoryId).limit(1);
+  const [transactions, fixedExpenses, autoRules] = await Promise.all([
+    check("transactions"),
+    check("recurring_expenses"),
+    check("ctbc_auto_rules"),
+  ]);
+  for (const result of [transactions, fixedExpenses, autoRules]) if (result.error) throw result.error;
+  const reasons: string[] = [];
+  if ((transactions.data ?? []).length > 0) reasons.push("已經有交易紀錄");
+  if ((fixedExpenses.data ?? []).length > 0) reasons.push("有固定費用設定在用它");
+  if ((autoRules.data ?? []).length > 0) reasons.push("有刷卡自動歸類規則在用它");
+  return reasons;
+}
+
+const deleteCategory: AgentTool = {
+  name: "delete_category",
+  description:
+    "刪除一個「從來沒用過」的小項（沒有任何交易、固定費用、自動歸類規則）。只要用過就會拒絕，因為刪除分類會連同它的交易一起消失；那種情況請改用 update_category 搬到別的大項，或請使用者自己在 App 裡處理。App 會自動把半年沒用的小項收進「很少用」，通常不需要刪。",
+  inputSchema: {
+    type: "object",
+    properties: { category: { type: "string", description: "要刪的小項，請用「大項/小項」" } },
+    required: ["category"],
+    additionalProperties: false,
+  },
+  readOnly: false,
+  async run(args, context) {
+    const structure = await loadStructure(context);
+    const target = resolveOption(structure.options, requiredText(args, "category"), "分類");
+    const reasons = await categoryUsage(context, target.id);
+    if (reasons.length > 0) {
+      throw new AgentToolError(`不能刪除「${target.label}」：${reasons.join("、")}。刪除會讓這些資料一起消失，所以這個工具不做；請使用者自己在 App 裡處理。`);
+    }
+    const { data, error } = await context.supabase
+      .from("categories")
+      .delete()
+      .eq("user_id", context.userId)
+      .eq("id", target.id)
+      .select("id");
+    if (error) throw error;
+    if ((data ?? []).length === 0) throw new AgentToolError("找不到這個小項，可能已經被刪除。");
+    return { deleted: true, category: target.label };
+  },
+};
+
+const deleteGroup: AgentTool = {
+  name: "delete_group",
+  description: "刪除一個「底下已經沒有任何小項」的大項。還有小項時會拒絕；請先把小項搬走（update_category）或刪掉沒用過的（delete_category）。",
+  inputSchema: {
+    type: "object",
+    properties: { group: GROUP_ARG },
+    required: ["group"],
+    additionalProperties: false,
+  },
+  readOnly: false,
+  async run(args, context) {
+    const structure = await loadStructure(context);
+    const group = requireGroup(structure, requiredText(args, "group"));
+    const inside = categoriesIn(structure, group.id);
+    if (inside.length > 0) {
+      throw new AgentToolError(`不能刪除大項「${group.name}」：底下還有 ${inside.length} 個小項（${inside.map((c) => c.name).join("、")}）。`);
+    }
+    // 讀完到刪除之間如果剛好有小項搬進來，刪除會把它一起帶走；刪之前再確認一次是空的。
+    const recheck = await context.supabase
+      .from("categories")
+      .select("id")
+      .eq("user_id", context.userId)
+      .eq("category_group_id", group.id)
+      .limit(1);
+    if (recheck.error) throw recheck.error;
+    if ((recheck.data ?? []).length > 0) throw new AgentToolError(`不能刪除大項「${group.name}」：底下還有小項。`);
+    const { error } = await context.supabase.from("category_groups").delete().eq("user_id", context.userId).eq("id", group.id);
+    if (error) throw error;
+    return { deleted: true, group: group.name };
+  },
+};
+
 export const AGENT_TOOLS: AgentTool[] = [
   listOptions,
   listTransactions,
@@ -591,4 +923,9 @@ export const AGENT_TOOLS: AgentTool[] = [
   setBudget,
   listFixedExpenses,
   saveFixedExpense,
+  addCategory,
+  updateCategory,
+  renameGroup,
+  deleteCategory,
+  deleteGroup,
 ];
