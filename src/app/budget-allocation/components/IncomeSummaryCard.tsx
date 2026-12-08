@@ -1,5 +1,6 @@
 "use client";
 
+import { SUGGESTION_MONTHS } from "@/lib/budgetSuggestion";
 import { cn } from "@/lib/utils";
 
 import type { SetState } from "../types";
@@ -9,9 +10,16 @@ type IncomeSummaryCardProps = {
   setIncomeAmount: SetState<string>;
   saveIncome: () => Promise<void>;
   pendingKey: string | null;
+  /** 本月已經分配出去的預算合計（不含「不算進個人統計」的大項） */
   allocatedTotal: number;
   unallocated: number;
+  /** 依近幾個月通常的花費算出來的建議預算合計 */
+  suggestedTotal: number;
+  /** 上個月實際花掉的金額合計 */
+  previousSpentTotal: number;
 };
+
+const money = (value: number) => `$${value.toLocaleString("en-US")}`;
 
 export function IncomeSummaryCard({
   incomeAmount,
@@ -20,7 +28,11 @@ export function IncomeSummaryCard({
   pendingKey,
   allocatedTotal,
   unallocated,
+  suggestedTotal,
+  previousSpentTotal,
 }: IncomeSummaryCardProps) {
+  const overSuggestion = allocatedTotal - suggestedTotal;
+
   return (
       <section className="sticky top-3 z-20 rounded-md border border-outline bg-surface p-4 shadow-elev-1 lg:static">
         <label className="block">
@@ -43,12 +55,12 @@ export function IncomeSummaryCard({
         </div>
       </label>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <dl className="mt-4 grid grid-cols-2 gap-2" data-testid="budget-summary-numbers">
         <div className="rounded-md bg-money-remain-container p-3">
-          <p className="text-label-sm text-on-surface-variant">已分配</p>
-          <p className="mt-1 font-mono text-num-title font-medium text-money-remain tabular-nums">
-            ${allocatedTotal.toLocaleString("en-US")}
-          </p>
+          <dt className="text-label-sm text-on-surface-variant">本月已分配</dt>
+          <dd className="mt-1 font-mono text-num-title font-medium text-money-remain tabular-nums">
+            {money(allocatedTotal)}
+          </dd>
         </div>
         <div
           className={cn(
@@ -58,17 +70,37 @@ export function IncomeSummaryCard({
               : "bg-surface-container",
           )}
         >
-          <p className="text-label-sm text-on-surface-variant">剩餘可分配</p>
-          <p
+          <dt className="text-label-sm text-on-surface-variant">剩餘可分配</dt>
+          <dd
             className={cn(
               "mt-1 font-mono text-num-title font-medium tabular-nums",
               unallocated < 0 ? "text-money-expense" : "text-on-surface",
             )}
           >
-            ${unallocated.toLocaleString("en-US")}
-          </p>
+            {money(unallocated)}
+          </dd>
         </div>
-      </div>
+        <div className="rounded-md bg-surface-container p-3">
+          <dt className="text-label-sm text-on-surface-variant">建議分配</dt>
+          <dd className="mt-1 font-mono text-num-title font-medium text-on-surface tabular-nums">
+            {money(suggestedTotal)}
+          </dd>
+        </div>
+        <div className="rounded-md bg-surface-container p-3">
+          <dt className="text-label-sm text-on-surface-variant">上個月花了</dt>
+          <dd className="mt-1 font-mono text-num-title font-medium text-on-surface tabular-nums">
+            {money(previousSpentTotal)}
+          </dd>
+        </div>
+      </dl>
+
+      <p className="mt-2 text-body-sm text-on-surface-variant">
+        {suggestedTotal > 0
+          ? overSuggestion >= 0
+            ? `建議分配是近 ${SUGGESTION_MONTHS} 個月通常的花費；本月已分配比建議多 ${money(overSuggestion)}。`
+            : `建議分配是近 ${SUGGESTION_MONTHS} 個月通常的花費；本月已分配比建議少 ${money(-overSuggestion)}。`
+          : `建議分配是近 ${SUGGESTION_MONTHS} 個月通常的花費；目前紀錄還不夠，算不出建議。`}
+      </p>
     </section>
   );
 }

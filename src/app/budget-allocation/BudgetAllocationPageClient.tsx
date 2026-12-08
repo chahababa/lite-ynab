@@ -64,6 +64,8 @@ export default function BudgetAllocationCompactPage() {
     groupedRows,
     allocatedTotal,
     unallocated,
+    suggestedTotal,
+    previousSpentTotal,
     reload,
   } = useBudgetAllocationData({ supabase, router, setToast });
   const {
@@ -99,7 +101,7 @@ export default function BudgetAllocationCompactPage() {
     setConfirmDialog,
     openTextDialog,
   });
-  const { collapsedGroups, toggleGroup, renameGroup, reorderGroups, deleteGroup, addGroup } = useCategoryGroupActions({
+  const { collapsedGroups, toggleGroup, renameGroup, toggleGroupStats, reorderGroups, deleteGroup, addGroup } = useCategoryGroupActions({
     supabase,
     monthId,
     rows,
@@ -176,6 +178,8 @@ export default function BudgetAllocationCompactPage() {
                 pendingKey={pendingKey}
                 allocatedTotal={allocatedTotal}
                 unallocated={unallocated}
+                suggestedTotal={suggestedTotal}
+                previousSpentTotal={previousSpentTotal}
               />
 
               <PlanningShortcutsCard
@@ -183,7 +187,7 @@ export default function BudgetAllocationCompactPage() {
                 copyPreviousMonthBudgets={copyPreviousMonthBudgets}
                 applyAutoBudgets={applyAutoBudgets}
                 applySuggestedBudgets={applySuggestedBudgets}
-                suggestionCount={rows.filter((row) => suggestionMap[row.categoryId]).length}
+                suggestionCount={rows.filter((row) => !row.excludedFromStats && suggestionMap[row.categoryId]).length}
               />
             </aside>
 
@@ -202,6 +206,7 @@ export default function BudgetAllocationCompactPage() {
                     setOpenGroupMenuId,
                     reorderGroups,
                     renameGroup,
+                    toggleGroupStats,
                     addCategoryToGroup,
                     deleteGroup,
                   }}

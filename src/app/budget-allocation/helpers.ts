@@ -32,7 +32,7 @@ type CategoryInsertClient = ReturnType<typeof import("@/lib/supabaseClient").get
 export async function createCategoryWithBudget(
   supabase: CategoryInsertClient,
   monthId: string,
-  group: { groupId: string; groupName: string },
+  group: { groupId: string; groupName: string; excludedFromStats?: boolean },
   name: string,
   sortOrder: number,
 ): Promise<import("@/lib/types").BudgetRow> {
@@ -77,5 +77,6 @@ export async function createCategoryWithBudget(
     isAuto: false,
     autoAmount: 0,
     warning: null,
+    ...(group.excludedFromStats ? { excludedFromStats: true } : {}),
   };
 }

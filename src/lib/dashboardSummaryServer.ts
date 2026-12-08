@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { buildDashboardSummary, monthBounds, summaryDateRange, type DashboardSummary } from "./dashboardSummary";
 import { createMonthlyReportServiceClient } from "./monthlyExpenseReportServer";
+import { personalCollections } from "./personalStats";
 import type { Budget, Category, CategoryGroup, Transaction } from "./types";
 import { getTodayInTaipei } from "./utils";
 
@@ -40,11 +41,12 @@ export async function fetchDashboardSummary({
     if (result.error) throw result.error;
   }
 
-  return buildDashboardSummary({
-    today,
+  // 「不算進個人統計」的大項（例如公司帳）不放進摘要。
+  const personal = personalCollections({
     groups: (groupsResult.data ?? []) as CategoryGroup[],
     categories: (categoriesResult.data ?? []) as Category[],
     budgets: (budgetsResult.data ?? []) as Budget[],
     transactions: (transactionsResult.data ?? []) as Transaction[],
   });
+  return buildDashboardSummary({ today, ...personal });
 }

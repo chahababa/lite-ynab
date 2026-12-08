@@ -3,6 +3,8 @@ export type CategoryGroup = {
   user_id: string;
   name: string;
   sort_order: number;
+  /** true：這個大項不算進個人統計（預算合計、本月總覽、報表、月報）。 */
+  exclude_from_stats?: boolean;
 };
 
 export type Category = {
@@ -69,6 +71,8 @@ export type BudgetRow = {
   isAuto: boolean;
   autoAmount: number;
   warning: string | null;
+  /** 所屬大項設成「不算進個人統計」時為 true。 */
+  excludedFromStats?: boolean;
 };
 
 export type CategoryOption = {

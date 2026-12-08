@@ -6,6 +6,8 @@ import type { BudgetRow, ToastState } from "@/lib/types";
 export type CompactGroup = {
   groupId: string;
   groupName: string;
+  /** true：這個大項不算進個人統計（上方合計、本月總覽、報表都不含它）。 */
+  excludedFromStats?: boolean;
   rows: BudgetRow[];
 };
 
@@ -53,6 +55,7 @@ export type GroupMenuHandlers = {
   setOpenGroupMenuId: SetState<string | null>;
   reorderGroups: (groupId: string, direction: -1 | 1) => Promise<void>;
   renameGroup: (group: CompactGroup) => void;
+  toggleGroupStats: (group: CompactGroup) => Promise<void>;
   addCategoryToGroup: (group: CompactGroup) => void;
   deleteGroup: (group: CompactGroup, confirmed?: boolean) => Promise<void>;
 };

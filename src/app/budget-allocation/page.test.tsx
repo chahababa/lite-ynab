@@ -160,6 +160,72 @@ describe("BudgetAllocationPage", () => {
     expect(screen.getAllByDisplayValue("1200").length).toBeGreaterThan(0);
   });
 
+  const companyRow = {
+    budgetId: "budget-pos",
+    categoryId: "cat-pos",
+    categoryGroupId: "group-company",
+    categoryGroupName: "公司帳",
+    categoryName: "POS",
+    allocated: 700,
+    carryover: 0,
+    spent: 0,
+    remaining: 700,
+    isQuick: false,
+    isAuto: false,
+    autoAmount: 0,
+    warning: null,
+    excludedFromStats: true,
+  };
+
+  const summaryNumber = (label: string) => {
+    const numbers = within(screen.getByTestId("budget-summary-numbers"));
+    return numbers.getByText(label).nextElementSibling?.textContent;
+  };
+
+  it("上方顯示本月已分配、剩餘可分配、建議分配與上個月花了多少", async () => {
+    fetchBudgetSuggestions.mockResolvedValue({
+      "cat-food": { suggested: 1500, typical: 1420, max: 1800, activeMonths: 3, months: 3 },
+    });
+    render(createElement(BudgetAllocationPage));
+
+    await screen.findByTestId("budget-summary-numbers");
+    expect(summaryNumber("本月已分配")).toBe("$1,200");
+    expect(summaryNumber("剩餘可分配")).toBe("$3,800");
+    expect(summaryNumber("建議分配")).toBe("$1,500");
+    expect(summaryNumber("上個月花了")).toBe("$250");
+    expect(screen.getByText(/本月已分配比建議少 \$300/)).toBeInTheDocument();
+  });
+
+  it("標成「不算進個人統計」的大項不加進上方的合計", async () => {
+    const base = await fetchBudgetAllocationData();
+    fetchBudgetAllocationData.mockResolvedValue({ ...base, budgetRows: [...base.budgetRows, companyRow] });
+    fetchBudgetReferenceData.mockResolvedValue([
+      { categoryId: "cat-food", allocated: 1000, spent: 250 },
+      { categoryId: "cat-pos", allocated: 0, spent: 35400 },
+    ]);
+    fetchBudgetSuggestions.mockResolvedValue({
+      "cat-pos": { suggested: 35500, typical: 35400, max: 36000, activeMonths: 3, months: 3 },
+    });
+    render(createElement(BudgetAllocationPage));
+
+    expect(await screen.findByText("不算進個人統計")).toBeInTheDocument();
+    expect(summaryNumber("本月已分配")).toBe("$1,200");
+    expect(summaryNumber("剩餘可分配")).toBe("$3,800");
+    expect(summaryNumber("建議分配")).toBe("$0");
+    expect(summaryNumber("上個月花了")).toBe("$250");
+  });
+
+  it("可以從大項設定把大項改成不算進個人統計", async () => {
+    render(createElement(BudgetAllocationPage));
+
+    fireEvent.click(await screen.findByRole("button", { name: "個人 設定" }));
+    fireEvent.click(screen.getByRole("button", { name: "不算進個人統計" }));
+
+    expect(await screen.findByText("「個人」不再算進個人統計，帳還是查得到。")).toBeInTheDocument();
+    expect(db.calls).toContainEqual({ table: "category_groups", op: "update", payload: { exclude_from_stats: true } });
+    expect(summaryNumber("本月已分配")).toBe("$0");
+  });
+
   it("renders a desktop-first workspace with side summary and dense category table", async () => {
     render(createElement(BudgetAllocationPage));
 

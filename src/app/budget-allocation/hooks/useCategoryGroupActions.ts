@@ -75,6 +75,34 @@ export function useCategoryGroupActions({
     });
   }
 
+  // 切換「不算進個人統計」：帳照樣留著，只是上方合計、本月總覽、報表與月報都不把這個大項算進去。
+  async function toggleGroupStats(group: CompactGroup) {
+    const nextExcluded = !group.excludedFromStats;
+    setPendingKey(`group-stats-${group.groupId}`);
+    try {
+      const { error } = await supabase
+        .from("category_groups")
+        .update({ exclude_from_stats: nextExcluded })
+        .eq("id", group.groupId);
+      if (error) throw error;
+      setRows((current) =>
+        current.map((item) =>
+          item.categoryGroupId === group.groupId ? { ...item, excludedFromStats: nextExcluded } : item,
+        ),
+      );
+      setToast({
+        tone: "success",
+        message: nextExcluded
+          ? `「${group.groupName}」不再算進個人統計，帳還是查得到。`
+          : `「${group.groupName}」已恢復算進個人統計。`,
+      });
+    } catch (error) {
+      setToast({ tone: "error", message: `更新失敗：${getErrorMessage(error)}` });
+    } finally {
+      setPendingKey(null);
+    }
+  }
+
   async function reorderGroups(groupId: string, direction: -1 | 1) {
     const groups = groupedRows;
     const currentIndex = groups.findIndex((group) => group.groupId === groupId);
@@ -203,5 +231,5 @@ export function useCategoryGroupActions({
     });
   }
 
-  return { collapsedGroups, toggleGroup, renameGroup, reorderGroups, deleteGroup, addGroup };
+  return { collapsedGroups, toggleGroup, renameGroup, toggleGroupStats, reorderGroups, deleteGroup, addGroup };
 }

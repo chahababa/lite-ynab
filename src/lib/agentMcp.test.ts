@@ -28,8 +28,8 @@ function fakeSupabase(respond: (call: Call) => { data?: unknown; error?: unknown
 type Call = { table: string; op: string; filters: Record<string, unknown>; payload: unknown; single?: boolean };
 
 const CATEGORIES = [
-  { id: "cat-rent", name: "房租", category_groups: { name: "固定的帳單花費" } },
-  { id: "cat-food", name: "飲食", category_groups: { name: "個人" } },
+  { id: "cat-rent", name: "房租", category_group_id: "g-bills", category_groups: { name: "固定的帳單花費" } },
+  { id: "cat-food", name: "飲食", category_group_id: "g-me", category_groups: { name: "個人" } },
   { id: "cat-food-home", name: "飲食", category_groups: { name: "家庭" } },
 ];
 const PAYMENTS = [{ id: "pay-esun", name: "玉山銀行" }];
@@ -263,9 +263,33 @@ describe("MCP tools", () => {
       income: 90000,
       totalBudget: 12000,
       totalSpent: 25500,
+      excludedSpent: 0,
       categories: [
-        { category: "固定的帳單花費/房租", budget: 0, spent: 25000, remaining: -25000 },
-        { category: "個人/飲食", budget: 12000, spent: 500, remaining: 11500 },
+        { category: "固定的帳單花費/房租", budget: 0, spent: 25000, remaining: -25000, excludedFromStats: false },
+        { category: "個人/飲食", budget: 12000, spent: 500, remaining: 11500, excludedFromStats: false },
+      ],
+    });
+  });
+
+  it("get_month_summary leaves groups marked exclude_from_stats out of the totals", async () => {
+    const { client } = fakeSupabase((c) => {
+      if (c.table === "category_groups") return { data: [{ id: "g-bills", exclude_from_stats: true }, { id: "g-me" }] };
+      const option = options(c);
+      if (option) return option;
+      if (c.table === "budgets") return { data: [{ category_id: "cat-food", allocated: 12000 }, { category_id: "cat-rent", allocated: 700 }] };
+      if (c.table === "monthly_incomes") return { data: { amount: 90000 } };
+      return { data: [{ category_id: "cat-food", amount: 500 }, { category_id: "cat-rent", amount: 25000 }] };
+    });
+
+    const result = await call(client, "get_month_summary", {});
+
+    expect(result.json()).toMatchObject({
+      totalBudget: 12000,
+      totalSpent: 500,
+      excludedSpent: 25000,
+      categories: [
+        { category: "固定的帳單花費/房租", spent: 25000, excludedFromStats: true },
+        { category: "個人/飲食", spent: 500, excludedFromStats: false },
       ],
     });
   });

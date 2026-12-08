@@ -126,6 +126,7 @@ export function useBudgetAllocationData({ supabase, router, setToast }: UseBudge
       grouped.set(row.categoryGroupId, {
         groupId: row.categoryGroupId,
         groupName: row.categoryGroupName,
+        excludedFromStats: row.excludedFromStats === true,
         rows: [row],
       });
     });
@@ -133,7 +134,17 @@ export function useBudgetAllocationData({ supabase, router, setToast }: UseBudge
     return Array.from(grouped.values());
   }, [rows]);
 
-  const allocatedTotal = useMemo(() => rows.reduce((sum, row) => sum + row.allocated, 0), [rows]);
+  // 上方的合計只算個人的部分；標成「不算進個人統計」的大項（例如公司帳）不加進來。
+  const personalRows = useMemo(() => rows.filter((row) => !row.excludedFromStats), [rows]);
+  const allocatedTotal = useMemo(() => personalRows.reduce((sum, row) => sum + row.allocated, 0), [personalRows]);
+  const suggestedTotal = useMemo(
+    () => personalRows.reduce((sum, row) => sum + (suggestionMap[row.categoryId]?.suggested ?? 0), 0),
+    [personalRows, suggestionMap],
+  );
+  const previousSpentTotal = useMemo(
+    () => personalRows.reduce((sum, row) => sum + (previousReferenceMap[row.categoryId]?.spent ?? 0), 0),
+    [personalRows, previousReferenceMap],
+  );
   const unallocated = useMemo(() => Number(incomeAmount || 0) - allocatedTotal, [incomeAmount, allocatedTotal]);
 
   async function reload() {
@@ -157,6 +168,8 @@ export function useBudgetAllocationData({ supabase, router, setToast }: UseBudge
     groupedRows,
     allocatedTotal,
     unallocated,
+    suggestedTotal,
+    previousSpentTotal,
     reload,
   };
 }

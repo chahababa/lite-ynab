@@ -16,6 +16,7 @@ export function BudgetGroupMenu({
   setOpenGroupMenuId,
   reorderGroups,
   renameGroup,
+  toggleGroupStats,
   addCategoryToGroup,
   deleteGroup,
 }: BudgetGroupMenuProps) {
@@ -54,6 +55,14 @@ export function BudgetGroupMenu({
             disabled={pendingKey === `group-rename-${group.groupId}`}
           >
             重新命名
+          </button>
+          <button
+            type="button"
+            className="block w-full rounded-sm px-3 py-2 text-left text-body-sm text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10 disabled:opacity-40"
+            onClick={() => void toggleGroupStats(group)}
+            disabled={pendingKey === `group-stats-${group.groupId}`}
+          >
+            {group.excludedFromStats ? "算進個人統計" : "不算進個人統計"}
           </button>
           <button
             type="button"

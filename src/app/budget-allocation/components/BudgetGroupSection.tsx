@@ -67,6 +67,11 @@ export function BudgetGroupSection({
           <span className="rounded-full bg-secondary-container px-2 py-0.5 text-label-sm text-secondary-on-container">
             {group.rows.length}
           </span>
+          {group.excludedFromStats ? (
+            <span className="rounded-full bg-surface-container px-2 py-0.5 text-label-sm text-on-surface-variant">
+              不算進個人統計
+            </span>
+          ) : null}
         </div>
         <div className="flex items-center gap-2">
           <p className="hidden font-mono text-body-sm tabular-nums text-on-surface-variant sm:block">

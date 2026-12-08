@@ -28,7 +28,7 @@ xAI API 的寫法（Responses API 的 `tools`）：
 |---|---|---|
 | `list_options` | 列出大項、分類（大項/小項）與付款方式 | 否 |
 | `list_transactions` | 查交易，預設本月，最多 100 筆 | 否 |
-| `get_month_summary` | 某個月各分類的預算、已花、剩餘與收入 | 否 |
+| `get_month_summary` | 某個月各分類的預算、已花、剩餘與收入。合計只算個人的部分；標成「不算進個人統計」的大項（例如公司帳）會標 `excludedFromStats`，另外加總在 `excludedSpent` | 否 |
 | `add_transaction` | 記一筆支出 | 是 |
 | `update_transaction` | 修改 agent 自己記的一筆交易 | 是 |
 | `set_budget` | 設定某分類某個月的預算（整個覆蓋） | 是 |

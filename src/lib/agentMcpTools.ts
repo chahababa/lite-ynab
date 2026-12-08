@@ -7,7 +7,9 @@ import {
   type RecurringExpense,
   type RecurringStatus,
 } from "./recurringExpenses";
+import { excludedCategoryIds } from "./personalStats";
 import { fetchRecurringMonthTransactions } from "./recurringExpensesServer";
+import type { Category, CategoryGroup } from "./types";
 import { getTodayInTaipei, monthDateRange, toMonthId } from "./utils";
 
 /**
@@ -357,7 +359,8 @@ async function sumSpentByCategory(context: AgentToolContext, month: string) {
 
 const getMonthSummary: AgentTool = {
   name: "get_month_summary",
-  description: "某個月各分類的預算、已花、剩餘，以及當月收入。預設是本月。",
+  description:
+    "某個月各分類的預算、已花、剩餘，以及當月收入。預設是本月。totalBudget／totalSpent 只算個人的部分；標了 excludedFromStats 的分類（例如公司帳）另外加總在 excludedSpent。",
   inputSchema: {
     type: "object",
     properties: { month: { type: "string", description: "YYYY-MM；不填是本月" } },
@@ -366,14 +369,23 @@ const getMonthSummary: AgentTool = {
   readOnly: true,
   async run(args, context) {
     const month = monthArg(args, context);
-    const [{ categories }, budgetsResult, incomeResult, spent] = await Promise.all([
+    const [{ categories }, budgetsResult, incomeResult, spent, groupsResult, categoryGroupsResult] = await Promise.all([
       loadOptions(context),
       context.supabase.from("budgets").select("category_id,allocated").eq("user_id", context.userId).eq("month_id", month),
       context.supabase.from("monthly_incomes").select("amount").eq("user_id", context.userId).eq("month_id", month).maybeSingle(),
       sumSpentByCategory(context, month),
+      // 用 * 讀：exclude_from_stats 欄位還沒建立的資料庫也不會出錯，只是當作全部都要算。
+      context.supabase.from("category_groups").select("*").eq("user_id", context.userId),
+      context.supabase.from("categories").select("id,category_group_id").eq("user_id", context.userId),
     ]);
     if (budgetsResult.error) throw budgetsResult.error;
     if (incomeResult.error) throw incomeResult.error;
+    if (groupsResult.error) throw groupsResult.error;
+    if (categoryGroupsResult.error) throw categoryGroupsResult.error;
+    const excluded = excludedCategoryIds(
+      (groupsResult.data ?? []) as CategoryGroup[],
+      (categoryGroupsResult.data ?? []) as Pick<Category, "id" | "category_group_id">[],
+    );
 
     const allocated = new Map(
       ((budgetsResult.data ?? []) as { category_id: string; allocated: number }[]).map((row) => [row.category_id, row.allocated]),
@@ -382,15 +394,25 @@ const getMonthSummary: AgentTool = {
       .map((category) => {
         const budget = allocated.get(category.id) ?? 0;
         const used = spent.get(category.id) ?? 0;
-        return { category: category.label, budget, spent: used, remaining: budget - used };
+        return {
+          category: category.label,
+          budget,
+          spent: used,
+          remaining: budget - used,
+          /** true：所屬大項不算進個人統計（例如公司帳），沒有加進 totalBudget／totalSpent */
+          excludedFromStats: excluded.has(category.id),
+        };
       })
       .filter((row) => row.budget > 0 || row.spent > 0);
+    const personalRows = rows.filter((row) => !row.excludedFromStats);
 
     return {
       month,
       income: (incomeResult.data as { amount: number } | null)?.amount ?? 0,
-      totalBudget: rows.reduce((sum, row) => sum + row.budget, 0),
-      totalSpent: rows.reduce((sum, row) => sum + row.spent, 0),
+      totalBudget: personalRows.reduce((sum, row) => sum + row.budget, 0),
+      totalSpent: personalRows.reduce((sum, row) => sum + row.spent, 0),
+      /** 不算進個人統計的大項（例如公司帳）這個月花了多少；沒有加進 totalSpent */
+      excludedSpent: rows.reduce((sum, row) => sum + (row.excludedFromStats ? row.spent : 0), 0),
       categories: rows,
     };
   },

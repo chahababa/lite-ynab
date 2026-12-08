@@ -163,7 +163,8 @@ export function useBudgetBulkActions({
       .map((row) => ({ row, suggestion: suggestionMap[row.categoryId] }))
       .filter(
         (item): item is { row: BudgetRow; suggestion: BudgetSuggestion } =>
-          Boolean(item.suggestion) && item.suggestion.suggested !== item.row.allocated,
+          // 「不算進個人統計」的大項（例如公司帳）不套用建議。
+          !item.row.excludedFromStats && Boolean(item.suggestion) && item.suggestion.suggested !== item.row.allocated,
       );
 
     if (changes.length === 0) {

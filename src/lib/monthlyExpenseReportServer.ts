@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 import { buildMonthlyExpenseReport, getPreviousMonthIdInTaipei, type MonthlyExpenseReport } from "./monthlyExpenseReport";
+import { excludedCategoryIds, keepPersonal, personalCollections } from "./personalStats";
 import { computeReportData, getReportRangeBounds } from "./reportData";
 import type { Budget, Category, CategoryGroup, MonthlyIncome, PaymentMethod, Transaction } from "./types";
 import { listMonthIds, shiftMonth } from "./utils";
@@ -33,10 +34,16 @@ export async function fetchMonthlyExpenseReport({
   const userId = rawUserId.trim();
   if (!userId) throw new Error("Monthly report requires explicit tenant scope");
   const previousMonthId = shiftMonth(monthId, -1);
-  const [collections, previousTransactions] = await Promise.all([
+  const [allCollections, allPreviousTransactions] = await Promise.all([
     fetchMonthlyReportCollections(supabase, monthId, userId),
     fetchTransactionsForMonth(supabase, previousMonthId, userId),
   ]);
+  // 「不算進個人統計」的大項（例如公司帳）不放進月報。
+  const collections = personalCollections(allCollections);
+  const previousTransactions = keepPersonal(
+    allPreviousTransactions,
+    excludedCategoryIds(allCollections.groups, allCollections.categories),
+  );
 
   const reportData = computeReportData(collections, previousTransactions, {
     mode: "month",

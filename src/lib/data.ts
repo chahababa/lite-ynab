@@ -30,6 +30,7 @@ import { formatMonthLabel, getTodayInTaipei, listMonthIds, monthDateRange, shift
 import { computeReportData, computeReportTrend, createTransactionViews, selectReportPeriod } from "@/lib/reportData";
 export { computeReportData, getReportRangeBounds } from "@/lib/reportData";
 import { fetchReportCollections } from "@/lib/reportQuery";
+import { excludedCategoryIds, isExcludedGroup, keepPersonal, personalCollections } from "@/lib/personalStats";
 
 type DashboardCollections = {
   groups: CategoryGroup[];
@@ -349,6 +350,7 @@ export function computeDashboardData({
         isAuto: category.is_auto,
         autoAmount: category.auto_amount,
         warning: available === 0 && spent > 0 ? "尚未分配預算卻已有支出" : null,
+        ...(isExcludedGroup(group) ? { excludedFromStats: true as boolean } : {}),
       } satisfies BudgetRow;
     })
     .filter((row): row is BudgetRow => row !== null)
@@ -373,7 +375,8 @@ export function computeDashboardData({
     10,
   );
 
-  const allocatedTotal = budgetRows.reduce((sum, row) => sum + row.allocated, 0);
+  // 「不算進個人統計」的大項不佔用本月收入的分配額度。
+  const allocatedTotal = budgetRows.reduce((sum, row) => sum + (row.excludedFromStats ? 0 : row.allocated), 0);
   const quickCategories = categoryOptions.filter((category) => category.isQuick).slice(0, 10);
 
   return {
@@ -541,10 +544,12 @@ export async function fetchBudgetUsageData(
   const user = await requireSession(supabase);
   await bootstrapAndInitializeMonth(supabase, monthId);
 
-  const [collections, carryoverByCategory] = await Promise.all([
+  const [allCollections, carryoverByCategory] = await Promise.all([
     fetchBaseCollections(supabase, monthId),
     fetchCarryoverByCategory(supabase, monthId),
   ]);
+  // 「不算進個人統計」的大項（例如公司帳）不放進本月總覽。
+  const collections = personalCollections(allCollections);
   const today = getTodayInTaipei();
   const scopedTransactions =
     scope === "today"
@@ -662,7 +667,9 @@ export async function fetchReportsData(
 
   const trendStartMonthId = shiftMonth(endMonthId, -5);
   const queryStartMonthId = [startMonthId, previousStartMonthId, trendStartMonthId].sort()[0];
-  const collections = await fetchReportCollections(supabase, user.id, queryStartMonthId, endMonthId);
+  const collections = personalCollections(
+    await fetchReportCollections(supabase, user.id, queryStartMonthId, endMonthId),
+  );
   const selectedCollections = selectReportPeriod(collections, startMonthId, endMonthId);
   const previousTransactions = selectReportPeriod(collections, previousStartMonthId, previousEndMonthId).transactions;
 
@@ -869,9 +876,17 @@ export async function fetchQuickEntryData(
   }
 
   const paymentMethods = createPaymentMethodOptions((paymentMethodsResult.data ?? []) as PaymentMethod[]);
+  // 「不算進個人統計」的大項不列入上方的本月預算與已花。
+  const excluded = excludedCategoryIds(
+    (groupsResult.data ?? []) as CategoryGroup[],
+    (categoriesResult.data ?? []) as Category[],
+  );
   const budgetStatus = computeQuickBudgetStatus(
-    (budgetsResult.data ?? []) as Pick<Budget, "category_id" | "allocated">[],
-    (monthTransactionsResult.data ?? []) as Pick<Transaction, "category_id" | "amount" | "date">[],
+    keepPersonal((budgetsResult.data ?? []) as Pick<Budget, "category_id" | "allocated">[], excluded),
+    keepPersonal(
+      (monthTransactionsResult.data ?? []) as Pick<Transaction, "category_id" | "amount" | "date">[],
+      excluded,
+    ),
     carryoverByCategory,
     getTodayInTaipei(),
   );

@@ -73,10 +73,12 @@ export default function BudgetAllocationWizardPage() {
 
         setSuggestions(nextSuggestions);
 
-        setRows(data.budgetRows);
+        // 「不算進個人統計」的大項（例如公司帳）不用分配個人收入，引導流程直接跳過。
+        const personalRows = data.budgetRows.filter((row) => !row.excludedFromStats);
+        setRows(personalRows);
         setIncomeAmount(String(data.income?.amount ?? 0));
         setDrafts(
-          data.budgetRows.reduce<Record<string, string>>((acc, row) => {
+          personalRows.reduce<Record<string, string>>((acc, row) => {
             acc[row.budgetId] = String(row.allocated);
             return acc;
           }, {}),
