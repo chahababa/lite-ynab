@@ -183,6 +183,8 @@ export type ReportData = {
   paymentMethods: PaymentMethodReportItem[];
   trend: ReportTrendPoint[];
   recentTransactions: TransactionWithCategory[];
+  /** 這段期間的全部交易（報表頁用來列出大筆支出與每個分類的明細）。 */
+  transactions?: TransactionWithCategory[];
 };
 
 export type BudgetUsageScope = "today" | "month";

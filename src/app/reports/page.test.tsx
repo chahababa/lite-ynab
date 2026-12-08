@@ -217,9 +217,51 @@ describe("ReportsPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "上一個月" }));
     expect(screen.queryByRole("button", { name: /CSV/i })).not.toBeInTheDocument();
     await act(async () => finishNew({ ...fixture, summary: { ...fixture.summary, spent: 123, previousSpent: 0, deltaSpent: 123 } }));
-    expect(screen.getByText(/增加.*123.*前月無支出/)).toBeInTheDocument();
+    expect(screen.getAllByText(/增加.*123.*前月無支出/).length).toBeGreaterThan(0);
     await act(async () => finishOld(fixture));
-    expect(screen.getByText(/增加.*123.*前月無支出/)).toBeInTheDocument();
+    expect(screen.getAllByText(/增加.*123.*前月無支出/).length).toBeGreaterThan(0);
+  });
+
+  const tx = (id: string, amount: number, note: string, source = "manual") => ({
+    id, user_id: "user-1", date: "2026-04-09", amount, category_id: "cat-food", payment_method_id: "pm-cash",
+    note, source, source_text: null, source_id: null, metadata: {},
+    categoryGroupName: "個人", categoryName: "飲食", paymentMethodName: "現金",
+  });
+
+  it("預設顯示上個月，並在最上面給白話結論", async () => {
+    const { getTodayInTaipei, shiftMonth, toMonthId } = await import("@/lib/utils");
+    render(createElement(ReportsPage));
+
+    expect(await screen.findByText("這個月的結論")).toBeInTheDocument();
+    expect(fetchReportsData.mock.calls[0][1]).toBe(shiftMonth(toMonthId(getTodayInTaipei()), -1));
+    expect(screen.getByText(/花了 \$18,200，比預算少 \$11,800。/)).toBeInTheDocument();
+  });
+
+  it("大筆支出可以點開看每一筆，固定費用不算大筆", async () => {
+    const fixture = await fetchReportsData();
+    fetchReportsData.mockResolvedValue({
+      ...fixture,
+      transactions: [tx("t-fridge", 84200, "新冰箱"), tx("t-rent", 35000, "房租", "recurring"), tx("t-lunch", 120, "午餐")],
+    });
+    render(createElement(ReportsPage));
+
+    const toggle = await screen.findByRole("button", { name: /大筆支出 1 筆/ });
+    expect(screen.queryByText("新冰箱")).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(screen.getByText("新冰箱")).toBeInTheDocument();
+    expect(screen.getByText("其他最大的幾筆")).toBeInTheDocument();
+  });
+
+  it("花費對預算的每一項可以點開看明細，圓餅圖的大項可以點開看小項", async () => {
+    const fixture = await fetchReportsData();
+    fetchReportsData.mockResolvedValue({ ...fixture, transactions: [tx("t-lunch", 120, "午餐便當")] });
+    render(createElement(ReportsPage));
+
+    fireEvent.click(await screen.findByRole("button", { name: /花了 \$4,200，預算 \$6,000，還剩 \$1,800/ }));
+    expect(screen.getAllByText("午餐便當").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /個人/ }));
+    expect(screen.getByTestId("report-group-detail")).toHaveTextContent("飲食");
   });
 
   it("shows a retryable error without displaying stale charts", async () => {

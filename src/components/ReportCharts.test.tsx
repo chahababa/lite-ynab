@@ -35,7 +35,7 @@ describe("report charts", () => {
     const report = { ...emptyReport, categoryGroups: groups };
     const { container, rerender } = render(<ReportCharts data={report} monthId="2026-04" currentMonthId="2026-06" />);
     function legendColors() {
-      return new Map(Array.from(container.querySelectorAll('ul[aria-label="各大項支出金額與占比"] li')).map((row) => [row.children[1].textContent, row.children[0].className]));
+      return new Map(Array.from(container.querySelectorAll('ul[aria-label="各大項支出金額與占比"] li button')).map((row) => [row.children[1].textContent, row.children[0].className]));
     }
     const before = legendColors();
     expect(new Set(before.values()).size).toBe(6);

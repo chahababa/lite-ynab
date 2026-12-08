@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Settings as SettingsIcon } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, PieChart, Settings as SettingsIcon } from "lucide-react";
 
 import { CtbcInboxShortcut } from "@/components/CtbcInboxShortcut";
 import { LoadingCard } from "@/components/LoadingCard";
@@ -101,6 +101,21 @@ export default function MonthPage() {
             <SettingsIcon className="h-5 w-5" />
           </Link>
         </div>
+
+        {/* 報表入口：上個月的花費分析 */}
+        <Link
+          href="/reports"
+          className="flex items-center justify-between gap-3 rounded-md bg-primary-container px-4 py-3 shadow-elev-1 transition-colors duration-m3-short hover:brightness-95 active:brightness-90"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <PieChart className="h-5 w-5 shrink-0 text-primary-on-container" />
+            <span className="min-w-0">
+              <span className="block text-title-sm text-primary-on-container">看上個月的花費報告</span>
+              <span className="block text-body-sm text-primary-on-container/70">花了多少、哪裡超支、大筆支出是什麼</span>
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-primary-on-container" />
+        </Link>
 
         {loading ? (
           <LoadingCard label="正在載入本月狀況..." />

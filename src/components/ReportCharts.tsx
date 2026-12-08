@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 import type { ReportData } from "@/lib/types";
 import { cn, formatCurrency, formatMonthLabel, shiftMonth } from "@/lib/utils";
 
@@ -56,6 +60,12 @@ export function ReportCharts({ data, monthId, currentMonthId }: { data: ReportDa
   const total = groups.reduce((sum, group) => sum + group.spent, 0);
   const colors = groupColors(data.categoryGroups);
   const maxTrend = Math.max(...data.trend.map((point) => point.spent), 1);
+  // 點圖例上的大項，展開看它底下各小項花了多少。
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
+  const openGroup = groups.find((group) => group.id === openGroupId) ?? null;
+  const openCategories = (data.groupDetails.find((detail) => detail.group.id === openGroupId)?.categories ?? [])
+    .filter((category) => category.spent > 0)
+    .sort((a, b) => b.spent - a.spent);
   let offset = 0;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -81,7 +91,7 @@ export function ReportCharts({ data, monthId, currentMonthId }: { data: ReportDa
 
       <figure className="min-w-0 rounded-md border border-outline bg-surface p-5">
         <figcaption className="text-title-md">支出分布</figcaption>
-        <p className="mt-1 text-body-sm text-on-surface-variant">依大項分類，看錢主要花在哪裡</p>
+        <p className="mt-1 text-body-sm text-on-surface-variant">依大項分類，看錢主要花在哪裡。點大項看底下的小項。</p>
         {total === 0 ? <p className="flex min-h-60 items-center justify-center text-body-md text-on-surface-variant">這個月還沒有支出紀錄</p> : (
           <div className="mt-5 grid items-center gap-5 sm:grid-cols-[180px_minmax(0,1fr)] lg:grid-cols-1 xl:grid-cols-[180px_minmax(0,1fr)]">
             <div className="relative mx-auto h-44 w-44">
@@ -99,14 +109,37 @@ export function ReportCharts({ data, monthId, currentMonthId }: { data: ReportDa
               </div>
             </div>
             <ul className="min-w-0 space-y-3" aria-label="各大項支出金額與占比">
-              {groups.map((group) => <li key={group.id} className="flex items-start gap-2 text-body-md">
-                <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-current", colors.get(group.id))} aria-hidden="true" />
-                <span className="min-w-0 flex-1 break-words">{group.name}</span>
-                <span className="shrink-0 text-right"><span className="block font-mono tabular-nums">{formatCurrency(group.spent)}</span><span className="text-body-sm text-on-surface-variant">{(group.spent / total * 100).toFixed(1)}%</span></span>
+              {groups.map((group) => <li key={group.id}>
+                <button
+                  type="button"
+                  aria-expanded={openGroupId === group.id}
+                  onClick={() => setOpenGroupId((current) => (current === group.id ? null : group.id))}
+                  className={cn("flex w-full items-start gap-2 rounded-sm px-2 py-1.5 text-left text-body-md transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary", openGroupId === group.id && "bg-surface-container")}
+                >
+                  <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-current", colors.get(group.id))} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 break-words">{group.name}</span>
+                  <span className="shrink-0 text-right"><span className="block font-mono tabular-nums">{formatCurrency(group.spent)}</span><span className="text-body-sm text-on-surface-variant">{(group.spent / total * 100).toFixed(1)}%</span></span>
+                </button>
               </li>)}
             </ul>
           </div>
         )}
+        {openGroup ? (
+          <div className="mt-4 rounded-md bg-surface-container-low p-4" data-testid="report-group-detail">
+            <p className="text-title-sm">{openGroup.name} 的小項</p>
+            <ul className="mt-3 space-y-3">
+              {openCategories.map((category) => <li key={category.id}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-body-md">
+                  <span className="min-w-0 break-words">{category.name}</span>
+                  <span className="shrink-0 font-mono tabular-nums">{formatCurrency(category.spent)}<span className="text-on-surface-variant"> · {(category.spent / Math.max(openGroup.spent, 1) * 100).toFixed(0)}%</span></span>
+                </div>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-container-high" aria-hidden="true">
+                  <div className={cn("h-full rounded-full bg-current", colors.get(openGroup.id))} style={{ width: `${Math.min(100, category.spent / Math.max(openGroup.spent, 1) * 100)}%` }} />
+                </div>
+              </li>)}
+            </ul>
+          </div>
+        ) : null}
       </figure>
 
       <figure className="min-w-0 rounded-md border border-outline bg-surface p-5">

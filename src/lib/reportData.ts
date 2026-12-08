@@ -263,6 +263,7 @@ export function computeReportData(
     paymentMethods: detailedPaymentMethods,
     trend,
     recentTransactions,
+    transactions: createTransactionViews(groups, categories, paymentMethods, transactions),
   };
 }
 
