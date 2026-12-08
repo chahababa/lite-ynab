@@ -65,6 +65,7 @@ export function BottomNavView({ pathname, pendingCount }: { pathname: string; pe
             );
           }
 
+          // 說明文字刻意不用「N 筆刷卡待確認」：那是頁面最上方提醒連結的名稱，scripts/test-ctbc-inbox-local.mjs 靠它找連結。
           const badge = item.badge && item.badge > 0 ? item.badge : null;
 
           return (
@@ -72,7 +73,7 @@ export function BottomNavView({ pathname, pendingCount }: { pathname: string; pe
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              aria-label={badge ? `${item.label}，${badge} 筆刷卡待確認` : undefined}
+              aria-label={badge ? `${item.label}（有 ${badge} 筆刷卡等你確認）` : undefined}
               className={cn(
                 "flex flex-col items-center justify-center gap-1",
                 isActive ? "text-primary" : "text-on-surface-variant hover:text-on-surface",

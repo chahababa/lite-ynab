@@ -89,7 +89,7 @@ describe("BottomNav", () => {
     render(createElement(BottomNav));
 
     const tab = screen.getByText("本月").closest("a");
-    expect(tab).toHaveAttribute("aria-label", "本月，15 筆刷卡待確認");
+    expect(tab).toHaveAttribute("aria-label", "本月（有 15 筆刷卡等你確認）");
     expect(tab?.textContent).toContain("15");
   });
 
