@@ -92,6 +92,8 @@ describe("MCP protocol", () => {
       "add_transaction",
       "update_transaction",
       "set_budget",
+      "list_fixed_expenses",
+      "save_fixed_expense",
     ]);
   });
 
@@ -279,5 +281,106 @@ describe("MCP tools", () => {
 
     expect(result.isError).toBe(true);
     expect(result.text).not.toMatch(/secret_table/);
+  });
+});
+
+describe("MCP fixed expense tools", () => {
+  const RULE = {
+    id: "rule-rent",
+    name: "房租",
+    amount: 35000,
+    day_of_month: 10,
+    category_id: "cat-rent",
+    payment_method_id: "pay-esun",
+    amount_mode: "fixed",
+    enabled: true,
+    start_month: "2026-12",
+  };
+
+  it("list_fixed_expenses shows each rule with this month's status", async () => {
+    const { client, calls } = fakeSupabase(
+      (c) => options(c) ?? (c.table === "recurring_expenses" ? { data: [RULE] } : { data: [] }),
+    );
+
+    const result = await call(client, "list_fixed_expenses", {});
+
+    expect(result.json()).toEqual({
+      month: "2026-12",
+      fixedExpenses: [
+        {
+          name: "房租",
+          amount: 35000,
+          dayOfMonth: 10,
+          category: "固定的帳單花費/房租",
+          paymentMethod: "玉山銀行",
+          amountMode: "fixed",
+          enabled: true,
+          startMonth: "2026-12",
+          thisMonth: { status: "upcoming", dueDate: "2026-12-10", text: "這個月還沒到期" },
+        },
+      ],
+    });
+    expect(calls.every((c) => c.filters.user_id === "user-1")).toBe(true);
+  });
+
+  it("save_fixed_expense changes only the given fields of an existing rule", async () => {
+    const { client, calls } = fakeSupabase(
+      (c) =>
+        options(c) ??
+        (c.table === "recurring_expenses" ? { data: c.op === "update" ? { ...RULE, amount: 36000 } : RULE } : {}),
+    );
+
+    const result = await call(client, "save_fixed_expense", { name: "房租", amount: 36000 });
+
+    expect(result.json()).toMatchObject({ created: false, before: { amount: 35000 }, fixedExpense: { amount: 36000 } });
+    const update = calls.find((c) => c.op === "update");
+    expect(update?.filters).toEqual({ user_id: "user-1", id: "rule-rent" });
+    expect(update?.payload).toMatchObject({ amount: 36000 });
+    expect(Object.keys(update?.payload as object).sort()).toEqual(["amount", "updated_at"]);
+  });
+
+  it("save_fixed_expense can pause a rule", async () => {
+    const { client, calls } = fakeSupabase(
+      (c) => options(c) ?? (c.table === "recurring_expenses" ? { data: c.op === "update" ? { ...RULE, enabled: false } : RULE } : {}),
+    );
+    const result = await call(client, "save_fixed_expense", { name: "房租", enabled: false });
+    expect(result.json()).toMatchObject({ fixedExpense: { enabled: false } });
+    expect(calls.find((c) => c.op === "update")?.payload).toMatchObject({ enabled: false });
+  });
+
+  it("save_fixed_expense creates a new rule starting this month", async () => {
+    const created = { ...RULE, id: "rule-new", name: "定期存款", amount: 100000, day_of_month: 5 };
+    const { client, calls } = fakeSupabase(
+      (c) => options(c) ?? (c.table === "recurring_expenses" ? { data: c.op === "insert" ? created : null } : {}),
+    );
+
+    const result = await call(client, "save_fixed_expense", {
+      name: "定期存款",
+      amount: 100000,
+      dayOfMonth: 5,
+      category: "固定的帳單花費/房租",
+      paymentMethod: "玉山銀行",
+    });
+
+    expect(result.json()).toMatchObject({ created: true, fixedExpense: { name: "定期存款", amount: 100000 } });
+    expect(calls.find((c) => c.op === "insert")?.payload).toEqual({
+      user_id: "user-1",
+      name: "定期存款",
+      amount: 100000,
+      day_of_month: 5,
+      category_id: "cat-rent",
+      payment_method_id: "pay-esun",
+      start_month: "2026-12",
+    });
+  });
+
+  it("save_fixed_expense refuses an incomplete new rule and bad values without writing", async () => {
+    const { client, calls } = fakeSupabase((c) => options(c) ?? { data: null });
+
+    expect((await call(client, "save_fixed_expense", { name: "新的", amount: 100 })).text).toContain("必須填 amount、dayOfMonth、category、paymentMethod");
+    expect((await call(client, "save_fixed_expense", { name: "房租", dayOfMonth: 32 })).text).toContain("1 到 31");
+    expect((await call(client, "save_fixed_expense", { name: "房租", amount: 0 })).isError).toBe(true);
+    expect((await call(client, "save_fixed_expense", { name: "房租", amountMode: "sometimes" })).isError).toBe(true);
+    expect(calls.some((c) => c.op !== "select")).toBe(false);
   });
 });

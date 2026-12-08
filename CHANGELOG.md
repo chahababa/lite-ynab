@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-08
+
+- 新增「固定費用」（設定 → 固定費用，`/settings/recurring-expenses`）：房租這類每月固定、沒有刷卡通知的費用，設定金額、每月幾號、分類、付款方式後，到期由排程自動記一筆並發 Telegram；同一條費用一個月只會記一次，同分類同金額已經手動記過就不重複記；金額會變的到期只提醒，在頁面確認金額才入帳；可隨時改金額、暫停、刪除
+- 新增排程端點 `POST /api/cron/recurring-expenses`（Bearer `CRON_SECRET`）與 GitHub workflow `recurring-expenses.yml`（每天 08:00 台北時間）
+- MCP 入口多兩個工具：`list_fixed_expenses`、`save_fixed_expense`（agent 可以查、新增、改金額、暫停固定費用，不能刪除）
+- 資料庫：新增 migration `20261208010000_recurring_expenses.sql`（新表 `recurring_expenses`；交易來源多允許 `recurring`），staging 與正式都已套用
+
 ## 2026-12-07
 
 - 新增給外部 AI agent 接的 MCP 入口 `POST /api/mcp`（查分類、查交易、查月摘要、記一筆、修正 agent 自己記的帳、設定預算）；以獨立的 `AGENT_MCP_SECRET` 保護，未設定時關閉；沒有刪除功能、不動資料庫結構。說明見 `docs/agent-mcp.md`

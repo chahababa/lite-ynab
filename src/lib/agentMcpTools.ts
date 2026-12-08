@@ -1,6 +1,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { isValidMonthId } from "./cronAuth";
+import {
+  RECURRING_SELECT,
+  getRecurringStatus,
+  type RecurringExpense,
+  type RecurringStatus,
+} from "./recurringExpenses";
+import { fetchRecurringMonthTransactions } from "./recurringExpensesServer";
 import { getTodayInTaipei, monthDateRange, toMonthId } from "./utils";
 
 /**
@@ -8,6 +15,7 @@ import { getTodayInTaipei, monthDateRange, toMonthId } from "./utils";
  * - 每個查詢與寫入都用明確的 userId 篩選（service role 不受 RLS 保護，不能省）。
  * - agent 記的帳沿用既有的 source = 'hermes'，不需要改資料庫結構；
  *   修改也只限 agent 自己記的帳，不能動手記或刷卡匯入的交易。
+ * - 固定費用（每月自動記帳的設定）可以查、新增、修改、暫停，不能刪除。
  * - 刻意沒有刪除交易、改分類的工具。
  */
 
@@ -165,7 +173,7 @@ const listOptions: AgentTool = {
 const addTransaction: AgentTool = {
   name: "add_transaction",
   description:
-    "記一筆支出。固定費用（房租、訂閱）請一定帶 dedupeKey，例如 rent-2026-12；同一個 dedupeKey 只會記一次，重複呼叫會回傳已存在的那一筆而不會重複記帳。",
+    "記一筆支出。已經設在「固定費用」裡的項目（用 list_fixed_expenses 查）由系統自動記，不要用這個工具重複記。其他週期性的支出請一定帶 dedupeKey，例如 netflix-2026-12；同一個 dedupeKey 只會記一次，重複呼叫會回傳已存在的那一筆而不會重複記帳。",
   inputSchema: {
     type: "object",
     properties: {
@@ -425,6 +433,155 @@ const setBudget: AgentTool = {
   },
 };
 
+const RECURRING_STATUS_TEXT: Record<RecurringStatus, string> = {
+  posted: "這個月已自動記帳",
+  paused: "已暫停",
+  not_started: "還沒到開始的月份",
+  upcoming: "這個月還沒到期",
+  recorded_elsewhere: "這個月已經有人記過同一筆，不會再自動記",
+  due: "已到期，下次排程（每天早上）會自動記",
+  needs_amount: "已到期，金額會變，等使用者在固定費用頁確認金額",
+};
+
+function publicFixedExpense(rule: RecurringExpense, options: { categories: Option[]; paymentMethods: Option[] }) {
+  return {
+    name: rule.name,
+    amount: rule.amount,
+    dayOfMonth: rule.day_of_month,
+    category: options.categories.find((c) => c.id === rule.category_id)?.label ?? null,
+    paymentMethod: options.paymentMethods.find((p) => p.id === rule.payment_method_id)?.label ?? null,
+    amountMode: rule.amount_mode,
+    enabled: rule.enabled,
+    startMonth: rule.start_month,
+  };
+}
+
+const listFixedExpenses: AgentTool = {
+  name: "list_fixed_expenses",
+  description:
+    "列出「固定費用」設定（每月到期由系統自動記帳，例如房租），以及每一條這個月的狀態。固定費用由系統自動記，agent 不需要、也不應該再用 add_transaction 重複記。",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  readOnly: true,
+  async run(_args, context) {
+    const today = context.today ?? getTodayInTaipei();
+    const [options, rulesResult, monthTransactions] = await Promise.all([
+      loadOptions(context),
+      context.supabase.from("recurring_expenses").select(RECURRING_SELECT).eq("user_id", context.userId).order("day_of_month"),
+      fetchRecurringMonthTransactions(context.supabase, context.userId, toMonthId(today)),
+    ]);
+    if (rulesResult.error) throw rulesResult.error;
+    const rules = (rulesResult.data ?? []) as RecurringExpense[];
+    return {
+      month: toMonthId(today),
+      fixedExpenses: rules.map((rule) => {
+        const { status, dueDate } = getRecurringStatus(rule, monthTransactions, today);
+        return { ...publicFixedExpense(rule, options), thisMonth: { status, dueDate, text: RECURRING_STATUS_TEXT[status] } };
+      }),
+    };
+  },
+};
+
+const saveFixedExpense: AgentTool = {
+  name: "save_fixed_expense",
+  description:
+    "新增或修改一條固定費用，用 name 指定（名稱已存在就是修改，只填要改的欄位；不存在就是新增，必須填 amount、dayOfMonth、category、paymentMethod）。改金額只影響之後的月份，已經記的帳不會變。要暫停就設 enabled 為 false。不能刪除。",
+  inputSchema: {
+    type: "object",
+    properties: {
+      name: { type: "string", description: "固定費用的名稱，例如「房租」" },
+      newName: { type: "string", description: "要改名時填新的名稱" },
+      amount: { type: "integer", minimum: 1, description: "每月金額（新台幣元）" },
+      dayOfMonth: { type: "integer", minimum: 1, maximum: 31, description: "每月幾號入帳；當月沒有那一天就用月底" },
+      category: { type: "string", description: "分類名稱，建議用「大項/小項」" },
+      paymentMethod: { type: "string", description: "付款方式名稱" },
+      amountMode: { type: "string", enum: ["fixed", "variable"], description: "fixed：到期直接記；variable：到期只提醒，使用者確認金額才記" },
+      enabled: { type: "boolean", description: "false 表示暫停" },
+      startMonth: { type: "string", description: "新增時從哪個月開始記（YYYY-MM）；不填是本月" },
+    },
+    required: ["name"],
+    additionalProperties: false,
+  },
+  readOnly: false,
+  async run(args, context) {
+    const name = requiredText(args, "name");
+    if (name.length > 60) throw new AgentToolError("name 太長（最多 60 字）");
+    const newName = text(args, "newName");
+    if (newName && newName.length > 60) throw new AgentToolError("newName 太長（最多 60 字）");
+    const amount = amountArg(args, "amount", { allowZero: false });
+    const day = args.dayOfMonth;
+    if (day !== undefined && day !== null && (typeof day !== "number" || !Number.isInteger(day) || day < 1 || day > 31)) {
+      throw new AgentToolError("dayOfMonth 必須是 1 到 31 的整數");
+    }
+    const mode = text(args, "amountMode");
+    if (mode !== undefined && mode !== "fixed" && mode !== "variable") throw new AgentToolError("amountMode 只能是 fixed 或 variable");
+    if (args.enabled !== undefined && args.enabled !== null && typeof args.enabled !== "boolean") {
+      throw new AgentToolError("enabled 必須是 true 或 false");
+    }
+    const startMonth = text(args, "startMonth");
+    if (startMonth !== undefined && !isValidMonthId(startMonth)) throw new AgentToolError("startMonth 必須是 YYYY-MM 格式");
+
+    const options = await loadOptions(context);
+    const categoryName = text(args, "category");
+    const paymentMethodName = text(args, "paymentMethod");
+    const category = categoryName ? resolveOption(options.categories, categoryName, "分類") : null;
+    const paymentMethod = paymentMethodName ? resolveOption(options.paymentMethods, paymentMethodName, "付款方式") : null;
+
+    const existingResult = await context.supabase
+      .from("recurring_expenses")
+      .select(RECURRING_SELECT)
+      .eq("user_id", context.userId)
+      .eq("name", name)
+      .maybeSingle();
+    if (existingResult.error) throw existingResult.error;
+    const existing = existingResult.data as RecurringExpense | null;
+
+    const changes: Record<string, unknown> = {};
+    if (amount !== undefined) changes.amount = amount;
+    if (typeof day === "number") changes.day_of_month = day;
+    if (category) changes.category_id = category.id;
+    if (paymentMethod) changes.payment_method_id = paymentMethod.id;
+    if (mode) changes.amount_mode = mode;
+    if (typeof args.enabled === "boolean") changes.enabled = args.enabled;
+
+    if (existing) {
+      if (newName) changes.name = newName;
+      if (Object.keys(changes).length === 0) throw new AgentToolError("沒有要修改的欄位");
+      const { data, error } = await context.supabase
+        .from("recurring_expenses")
+        .update({ ...changes, updated_at: new Date().toISOString() })
+        .eq("user_id", context.userId)
+        .eq("id", existing.id)
+        .select(RECURRING_SELECT)
+        .single();
+      if (error) {
+        if (error.code === "23505") throw new AgentToolError(`已經有另一條叫「${newName}」的固定費用`);
+        throw error;
+      }
+      return {
+        created: false,
+        before: publicFixedExpense(existing, options),
+        fixedExpense: publicFixedExpense(data as RecurringExpense, options),
+      };
+    }
+
+    if (amount === undefined || typeof day !== "number" || !category || !paymentMethod) {
+      throw new AgentToolError(`找不到叫「${name}」的固定費用。要新增的話必須填 amount、dayOfMonth、category、paymentMethod。`);
+    }
+    const { data, error } = await context.supabase
+      .from("recurring_expenses")
+      .insert({
+        user_id: context.userId,
+        name,
+        ...changes,
+        start_month: startMonth ?? toMonthId(context.today ?? getTodayInTaipei()),
+      })
+      .select(RECURRING_SELECT)
+      .single();
+    if (error) throw error;
+    return { created: true, fixedExpense: publicFixedExpense(data as RecurringExpense, options) };
+  },
+};
+
 export const AGENT_TOOLS: AgentTool[] = [
   listOptions,
   listTransactions,
@@ -432,4 +589,6 @@ export const AGENT_TOOLS: AgentTool[] = [
   addTransaction,
   updateTransaction,
   setBudget,
+  listFixedExpenses,
+  saveFixedExpense,
 ];

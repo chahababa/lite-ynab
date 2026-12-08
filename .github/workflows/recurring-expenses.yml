@@ -1,0 +1,27 @@
+name: Recurring expenses
+
+on:
+  schedule:
+    - cron: "0 8 * * *"
+      timezone: Asia/Taipei
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: recurring-expenses-production
+  cancel-in-progress: false
+
+jobs:
+  post:
+    name: Post due recurring expenses
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Safe to re-run: each recurring expense is recorded at most once per month.
+      # A failed run is retried by the next day's schedule.
+      - name: Post due recurring expenses
+        run: |
+          curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 30 --request POST --header "Authorization: Bearer ${CRON_SECRET}" "https://ynab.hoochuu.com.tw/api/cron/recurring-expenses"
+        env:
+          CRON_SECRET: ${{ secrets.DAILY_TRANSACTION_BACKUP_CRON_SECRET }}

@@ -32,20 +32,33 @@ xAI API 的寫法（Responses API 的 `tools`）：
 | `add_transaction` | 記一筆支出 | 是 |
 | `update_transaction` | 修改 agent 自己記的一筆交易 | 是 |
 | `set_budget` | 設定某分類某個月的預算（整個覆蓋） | 是 |
+| `list_fixed_expenses` | 列出固定費用設定，以及每一條這個月的狀態（已記／還沒到期／等確認金額…） | 否 |
+| `save_fixed_expense` | 新增或修改一條固定費用（改金額、改日期、暫停） | 是 |
 
-刻意沒有的：刪除交易、新增／改名／刪除分類、修改手動記帳或刷卡匯入的交易。
+刻意沒有的：刪除交易、刪除固定費用、新增／改名／刪除分類、修改手動記帳或刷卡匯入的交易。
 
 ## 規則
 
 - 金額是新台幣整數；日期是 `YYYY-MM-DD`，不填就是台北時間的今天。
 - 分類建議寫成「大項/小項」。只寫小項而剛好有同名的，工具會要求指定大項。
-- **固定費用一定要帶 `dedupeKey`**，例如 `rent-2026-12`、`netflix-2026-12`。同一個 `dedupeKey` 只會記一次，重複呼叫會回傳已經存在的那一筆（`duplicate: true`），不會重複記帳。
+- **agent 自己記的週期性支出一定要帶 `dedupeKey`**，例如 `netflix-2026-12`。同一個 `dedupeKey` 只會記一次，重複呼叫會回傳已經存在的那一筆（`duplicate: true`），不會重複記帳。
 - agent 記的帳在資料庫裡是 `source = 'hermes'`、`source_id = 'mcp:<dedupeKey>'`，跟既有的 Hermes 文字記帳同一類，會照常進每日備份與報表。
 - 輸入有問題（找不到分類、金額不對）時，工具會用中文回覆原因，而且不會寫入任何資料。
 
-## 給 agent 的固定費用指示範例
+## 固定費用
 
-> 每月 10 號記房租：先呼叫 `list_transactions` 確認本月沒有房租，再呼叫 `add_transaction`，`dedupeKey` 用 `rent-YYYY-MM`。金額有變動時先問我，確認後才記。記完告訴我記了什麼。
+房租這類每月固定的費用，設定在帳本的「固定費用」裡，由系統每天早上自動記帳（同一條費用一個月只記一次），**agent 不需要、也不應該再用 `add_transaction` 重複記**。agent 的角色是在有變化時調整設定：
+
+- 查目前設定與這個月記了沒：`list_fixed_expenses`
+- 金額變了（例如房租調漲）：`save_fixed_expense`，`name` 填既有名稱、只帶 `amount`。只影響還沒記的月份，已經記的帳不會變。
+- 暫停／恢復：`save_fixed_expense` 帶 `enabled: false`／`true`。
+- 新增一條：`save_fixed_expense` 帶 `name`、`amount`、`dayOfMonth`、`category`、`paymentMethod`；金額每月不同的帶 `amountMode: "variable"`（到期只提醒使用者，不會自動入帳）。
+
+給 agent 的指示範例：
+
+> 我的固定費用（房租等）由帳本自動記，你不要自己記。我跟你說金額或日期有變的時候，先用 `list_fixed_expenses` 確認是哪一條，再用 `save_fixed_expense` 改，改完告訴我改之前和改之後的內容。
+
+不在固定費用裡、偶爾才有的固定支出，仍然可以用 `add_transaction` 加 `dedupeKey`（例如 `insurance-2026`）來記。
 
 ## 啟用與停用
 

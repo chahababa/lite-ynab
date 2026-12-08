@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  CalendarClock,
   ChevronRight,
   DatabaseZap,
   LogOut,
@@ -88,6 +89,7 @@ export default function SettingsPage() {
     { href: "/reports", icon: Sparkles, label: "報表", desc: "查看收支趨勢與分類統計" },
     { href: "/quick-entry", icon: ReceiptText, label: "快速記帳", desc: "立即新增一筆支出" },
     { href: "/budget-allocation", icon: WalletCards, label: "預算分配", desc: "調整本月各分類配置" },
+    { href: "/settings/recurring-expenses", icon: CalendarClock, label: "固定費用", desc: "房租等每月自動記帳的費用" },
     { href: "/settings/ynab-import", icon: DatabaseZap, label: "匯入 YNAB", desc: "匯入歷史資料" },
   ];
 

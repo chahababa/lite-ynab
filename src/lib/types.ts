@@ -38,7 +38,7 @@ export type Budget = {
   allocated: number;
 };
 
-export type TransactionSource = "legacy" | "manual" | "ynab_import" | "hermes";
+export type TransactionSource = "legacy" | "manual" | "ynab_import" | "hermes" | "email_import" | "recurring";
 
 export type Transaction = {
   id: string;

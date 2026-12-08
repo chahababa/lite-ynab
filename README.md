@@ -84,7 +84,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
    - 兩個值都在 Supabase Dashboard → 該專案 → Settings → API Keys；`NEXT_PUBLIC_SUPABASE_ANON_KEY` 填 `sb_publishable_` 開頭的 publishable key（正式專案的 legacy anon key 已停用）
    - 建議把專案放在 OneDrive 等雲端同步資料夾以外的位置，否則 `node_modules`、`.next` 會被同步拖慢
 
-3. 依序套用 Supabase migrations（以 `supabase/migrations/` 目錄為準，以下為 2026-11-19 的清單）
+3. 依序套用 Supabase migrations（以 `supabase/migrations/` 目錄為準，以下為 2026-12-08 的清單）
 
 ```text
 202604020001_init_lite_ynab.sql
@@ -106,10 +106,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 20260917050000_transaction_source_idempotency.sql
 20261008002233_ctbc_inbox.sql
 20261008013654_ctbc_worker_lifecycle.sql
+20261125060000_ctbc_auto_rules.sql
+20261208010000_recurring_expenses.sql
 ```
 
    - `20260917040000_tenant_scoped_monthly_budget_reset.sql` 為 repository-only，正式與 staging 都**尚未套用**，程式目前仍使用舊版 RPC
-   - 兩個 `20261008*_ctbc_*` 只有在要測中信收件匣時才需要；正式已套用、staging 未套用
+   - 兩個 `20261008*_ctbc_*` 與 `20261125060000_ctbc_auto_rules.sql` 只有在要測中信收件匣時才需要；正式已套用、staging 未套用
+   - `20261208010000_recurring_expenses.sql`（固定費用）正式與 staging 都已套用
 
 4. 啟動開發伺服器
 
@@ -188,9 +191,18 @@ npm run test
 
 `DASHBOARD_READ_SECRET` 與 `CRON_SECRET` 是不同的密鑰；未設定時一律回 401。
 
+## 固定費用自動記帳
+
+「設定 → 固定費用」（`/settings/recurring-expenses`）可以設定每月固定要付、又沒有刷卡通知的費用（例如房租）。GitHub workflow `recurring-expenses.yml` 每天 08:00（台北時間）呼叫 `POST /api/cron/recurring-expenses`（Bearer `CRON_SECRET`），把到期、還沒記的費用記進帳本並發 Telegram。
+
+- 每條費用每個月只會有一筆：交易帶 `source = 'recurring'`、`source_id = '<固定費用 id>:<YYYY-MM>'`，由資料庫的唯一性規則擋重複，所以端點重複呼叫是安全的；某天沒跑，隔天會補上（只補當月）。
+- 同分類、同金額這個月已經用別的方式記過，就不再自動記。
+- 金額會變的費用不會直接入帳：到期當天與之後每三天提醒一次，在頁面填實際金額確認後才記。
+- 入帳日期是設定的那一天；當月沒有那一天（例如 31 號）就用月底。
+
 ## 給 AI agent 接的 MCP 入口
 
-`POST /api/mcp` 讓外部 AI agent（例如 Grok）查帳、記帳、修正自己記的帳、調整預算。以獨立的 `AGENT_MCP_SECRET` 保護，未設定時一律回 401；沒有刪除功能，也不動資料庫結構。工具清單、接法與防重複記帳的規則見 `docs/agent-mcp.md`。
+`POST /api/mcp` 讓外部 AI agent（例如 Grok）查帳、記帳、修正自己記的帳、調整預算、查詢與調整固定費用。以獨立的 `AGENT_MCP_SECRET` 保護，未設定時一律回 401；沒有刪除功能。工具清單、接法與防重複記帳的規則見 `docs/agent-mcp.md`。
 
 ## 每日交易 Google Sheets 備份
 

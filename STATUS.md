@@ -30,7 +30,8 @@
 ## 資料庫環境現況（2026-11-19 盤點）
 
 - 正式：Supabase 專案「Lite YNAB」。已套用 18 個 migration；repo 內的 `20260917040000_tenant_scoped_monthly_budget_reset.sql` 是 repository-only，**刻意未套用**，程式也仍呼叫舊版 `reset_monthly_auto_budgets(text)`，兩邊一致
-- 測試：Supabase 專案「lite-ynab-staging」。2026-11-19 補套 3 個 migration（月初始化收入帶入、引用歸屬檢查、交易來源唯一性），目前與正式的差異只剩兩個 CTBC migration 未套
+- 測試：Supabase 專案「lite-ynab-staging」。2026-11-19 補套 3 個 migration（月初始化收入帶入、引用歸屬檢查、交易來源唯一性），目前與正式的差異只剩 CTBC 相關的 migration 未套
+- 2026-12-08：`20261208010000_recurring_expenses.sql`（固定費用）staging 與正式都已套用
 - 本機開發預設連 staging，做法見 README「本機啟動」
 
 ## 更早（2026-10-08）：CTBC 信用卡通知收件匣（當時預設關閉，已於 2026-11-24 啟用）
