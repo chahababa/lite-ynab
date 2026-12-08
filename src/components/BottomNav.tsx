@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { PieChart, Plus, ReceiptText, Settings, WalletCards } from "lucide-react";
 
+import { useCtbcPendingCount } from "@/lib/useCtbcPendingCount";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -11,23 +12,27 @@ type NavItem = {
   label: string;
   icon: typeof Plus;
   isPrimary?: boolean;
+  badge?: number;
 };
 
 export function BottomNav() {
-  return <BottomNavView pathname={usePathname()} />;
+  const pathname = usePathname();
+  // 換頁時重新讀取，確認完幾筆後數字會跟著更新
+  const pendingCount = useCtbcPendingCount(pathname);
+  return <BottomNavView pathname={pathname} pendingCount={pendingCount} />;
 }
 
-/** 只負責畫面。 */
-export function BottomNavView({ pathname }: { pathname: string }) {
+/** 只負責畫面：pendingCount 是刷卡待確認的筆數，null 代表沒開中信收件匣。 */
+export function BottomNavView({ pathname, pendingCount }: { pathname: string; pendingCount: number | null }) {
   // 登入頁與公開的隱私權政策頁不顯示導覽；快速記帳現在是首頁，必須有導覽列
   if (pathname === "/login" || pathname === "/privacy") {
     return null;
   }
 
   // 「刷卡待確認」的入口在記一筆與本月頁最上方（有待確認才出現），所以導覽列這格給更常用的「預算」。
-  // 記一筆固定在正中間，左右各兩個。
+  // 待確認的筆數用紅點掛在「本月」上（本月頁最上方就有刷卡待確認的入口）。記一筆固定在正中間，左右各兩個。
   const items: NavItem[] = [
-    { href: "/month", label: "本月", icon: PieChart },
+    { href: "/month", label: "本月", icon: PieChart, badge: pendingCount ?? 0 },
     { href: "/budget-allocation", label: "預算", icon: WalletCards },
     { href: "/quick-entry", label: "記一筆", icon: Plus, isPrimary: true },
     { href: "/transactions", label: "交易", icon: ReceiptText },
@@ -60,11 +65,14 @@ export function BottomNavView({ pathname }: { pathname: string }) {
             );
           }
 
+          const badge = item.badge && item.badge > 0 ? item.badge : null;
+
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
+              aria-label={badge ? `${item.label}，${badge} 筆刷卡待確認` : undefined}
               className={cn(
                 "flex flex-col items-center justify-center gap-1",
                 isActive ? "text-primary" : "text-on-surface-variant hover:text-on-surface",
@@ -72,11 +80,16 @@ export function BottomNavView({ pathname }: { pathname: string }) {
             >
               <span
                 className={cn(
-                  "flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-m3-short",
+                  "relative flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-m3-short",
                   isActive && "bg-primary-container",
                 )}
               >
                 <Icon className="h-5 w-5" />
+                {badge ? (
+                  <span className="absolute -top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-money-expense px-1 font-mono text-[11px] font-medium leading-none tabular-nums text-primary-on">
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                ) : null}
               </span>
               <span className="text-[11px] font-medium leading-none">{item.label}</span>
             </Link>

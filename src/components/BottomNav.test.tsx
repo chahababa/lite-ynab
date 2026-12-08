@@ -7,7 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BottomNav } from "@/components/BottomNav";
 
-const testState = vi.hoisted(() => ({ pathname: "/" }));
+const testState = vi.hoisted(() => ({ pathname: "/", pendingCount: null as number | null }));
+
+vi.mock("@/lib/useCtbcPendingCount", () => ({
+  useCtbcPendingCount: () => testState.pendingCount,
+}));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => testState.pathname,
@@ -21,6 +25,7 @@ vi.mock("next/link", () => ({
 describe("BottomNav", () => {
   beforeEach(() => {
     testState.pathname = "/";
+    testState.pendingCount = null;
   });
 
   afterEach(() => {
@@ -77,5 +82,21 @@ describe("BottomNav", () => {
 
     expect(screen.getByText("設定").closest("a")).toHaveAttribute("aria-current", "page");
     expect(screen.getByText("預算").closest("a")).not.toHaveAttribute("aria-current");
+  });
+
+  it("shows the pending card count as a badge on the month tab", () => {
+    testState.pendingCount = 15;
+    render(createElement(BottomNav));
+
+    const tab = screen.getByText("本月").closest("a");
+    expect(tab).toHaveAttribute("aria-label", "本月，15 筆刷卡待確認");
+    expect(tab?.textContent).toContain("15");
+  });
+
+  it("shows no badge when nothing is pending or the card inbox is off", () => {
+    testState.pendingCount = 0;
+    render(createElement(BottomNav));
+    expect(screen.getByText("本月").closest("a")).not.toHaveAttribute("aria-label");
+    expect(screen.queryByText("0")).not.toBeInTheDocument();
   });
 });
