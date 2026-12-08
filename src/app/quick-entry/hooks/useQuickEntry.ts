@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { fetchCategoryUsage } from "@/lib/categoryUsage";
 import { computeDailyAllowance, type DailyAllowance } from "@/lib/dailyAllowance";
 import { fetchQuickEntryData, type QuickBudgetStatus } from "@/lib/data";
 import { useLastPaymentMethod } from "@/lib/hooks/useLastPaymentMethod";
@@ -28,6 +29,22 @@ export function useQuickEntry() {
     Record<string, QuickBudgetStatus>
   >({});
   const [monthSummary, setMonthSummary] = useState<QuickBudgetStatus>(EMPTY_SUMMARY);
+  /** 半年沒用的分類，在「其他分類」裡收進「很少用」。讀不到就當作沒有，不影響記帳。 */
+  const [rarelyUsedCategoryIds, setRarelyUsedCategoryIds] = useState<ReadonlySet<string>>(new Set());
+
+  useEffect(() => {
+    let active = true;
+    Promise.resolve()
+      .then(() => fetchCategoryUsage(supabase, getTodayInTaipei()))
+      .then((usage) => {
+        if (!active) return;
+        setRarelyUsedCategoryIds(new Set(Object.keys(usage).filter((id) => usage[id].rarelyUsed)));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [supabase]);
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] =
     useLastPaymentMethod(paymentMethods);
 
@@ -273,6 +290,7 @@ export function useQuickEntry() {
   return {
     router,
     allCategories,
+    rarelyUsedCategoryIds,
     paymentMethods,
     visiblePaymentMethods,
     selectedPaymentMethodId,

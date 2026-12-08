@@ -24,6 +24,7 @@ export default function QuickEntryPage() {
   const {
     router,
     allCategories,
+    rarelyUsedCategoryIds,
     paymentMethods,
     visiblePaymentMethods,
     selectedPaymentMethodId,
@@ -164,6 +165,7 @@ export default function QuickEntryPage() {
       <CategoryPickerModal
         open={isCategoryModalOpen}
         allCategories={allCategories}
+        rarelyUsedIds={rarelyUsedCategoryIds}
         disabled={isSubmitting}
         onSelect={(categoryId) => {
           setSelectedCategoryId(categoryId);

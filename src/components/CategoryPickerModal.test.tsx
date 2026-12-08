@@ -130,4 +130,32 @@ describe("CategoryPickerModal", () => {
     );
     expect(screen.getByRole("button", { name: "個人 飲食" })).toBeDisabled();
   });
+
+  it("tucks rarely used categories into a collapsed section, but search still finds them", () => {
+    const onSelect = vi.fn();
+    render(
+      <CategoryPickerModal
+        open
+        allCategories={CATEGORIES}
+        rarelyUsedIds={new Set(["cat-coffee"])}
+        onSelect={onSelect}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole("button", { name: "個人 飲食" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "個人 咖啡" })).toBeNull();
+
+    const toggle = screen.getByRole("button", { name: /很少用（1）/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole("button", { name: "個人 咖啡" }));
+    expect(onSelect).toHaveBeenCalledWith("cat-coffee");
+
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("button", { name: "個人 咖啡" })).toBeNull();
+    fireEvent.change(screen.getByLabelText("搜尋分類"), { target: { value: "咖啡" } });
+    expect(screen.getByRole("button", { name: "個人 咖啡" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /很少用/ })).toBeNull();
+  });
 });

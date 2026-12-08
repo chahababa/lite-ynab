@@ -2,6 +2,7 @@
 
 ## 2026-12-08
 
+- 記一筆的「其他分類」選單：180 天沒有記帳的分類收進最下面預設收合的「很少用」，搜尋時照常找得到；分類本身都保留，不改資料
 - 新增「固定費用」（設定 → 固定費用，`/settings/recurring-expenses`）：房租這類每月固定、沒有刷卡通知的費用，設定金額、每月幾號、分類、付款方式後，到期由排程自動記一筆並發 Telegram；同一條費用一個月只會記一次，同分類同金額已經手動記過就不重複記；金額會變的到期只提醒，在頁面確認金額才入帳；可隨時改金額、暫停、刪除
 - 新增排程端點 `POST /api/cron/recurring-expenses`（Bearer `CRON_SECRET`）與 GitHub workflow `recurring-expenses.yml`（每天 08:00 台北時間）
 - MCP 入口多兩個工具：`list_fixed_expenses`、`save_fixed_expense`（agent 可以查、新增、改金額、暫停固定費用，不能刪除）
