@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCard, PieChart, Plus, ReceiptText, Settings } from "lucide-react";
+import { PieChart, Plus, ReceiptText, Settings, WalletCards } from "lucide-react";
 
-import { useCtbcPendingCount } from "@/lib/useCtbcPendingCount";
 import { cn } from "@/lib/utils";
 
 type NavItem = {
@@ -12,42 +11,27 @@ type NavItem = {
   label: string;
   icon: typeof Plus;
   isPrimary?: boolean;
-  badge?: number;
 };
 
-const CTBC_INBOX_HREF = "/settings/email-import";
-
 export function BottomNav() {
-  const pathname = usePathname();
-  // 換頁時重新讀取，確認完幾筆後數字會跟著更新
-  const pendingCount = useCtbcPendingCount(pathname);
-  return <BottomNavView pathname={pathname} pendingCount={pendingCount} />;
+  return <BottomNavView pathname={usePathname()} />;
 }
 
-/** 只負責畫面：pendingCount 為 null 代表沒開中信收件匣。 */
-export function BottomNavView({
-  pathname,
-  pendingCount,
-}: {
-  pathname: string;
-  pendingCount: number | null;
-}) {
-
+/** 只負責畫面。 */
+export function BottomNavView({ pathname }: { pathname: string }) {
   // 登入頁與公開的隱私權政策頁不顯示導覽；快速記帳現在是首頁，必須有導覽列
   if (pathname === "/login" || pathname === "/privacy") {
     return null;
   }
 
-  // 有開中信收件匣時，「刷卡」固定放在導覽列，並補上「設定」讓記一筆維持在正中間
-  const hasInbox = pendingCount !== null;
+  // 「刷卡待確認」的入口在記一筆與本月頁最上方（有待確認才出現），所以導覽列這格給更常用的「預算」。
+  // 記一筆固定在正中間，左右各兩個。
   const items: NavItem[] = [
     { href: "/month", label: "本月", icon: PieChart },
-    ...(hasInbox
-      ? [{ href: CTBC_INBOX_HREF, label: "刷卡", icon: CreditCard, badge: pendingCount }]
-      : []),
+    { href: "/budget-allocation", label: "預算", icon: WalletCards },
     { href: "/quick-entry", label: "記一筆", icon: Plus, isPrimary: true },
     { href: "/transactions", label: "交易", icon: ReceiptText },
-    ...(hasInbox ? [{ href: "/settings", label: "設定", icon: Settings }] : []),
+    { href: "/settings", label: "設定", icon: Settings },
   ];
 
   return (
@@ -55,15 +39,11 @@ export function BottomNavView({
       aria-label="主要導覽"
       className="fixed inset-x-0 bottom-0 z-[999] border-t border-outline-variant bg-surface pb-[env(safe-area-inset-bottom)] shadow-elev-2"
     >
-      <div
-        className={cn(
-          "mx-auto grid h-16 w-full max-w-md",
-          hasInbox ? "grid-cols-5" : "grid-cols-3",
-        )}
-      >
+      <div className="mx-auto grid h-16 w-full max-w-md grid-cols-5">
         {items.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href;
+          // 子頁面（例如預算精靈、設定底下各頁）也算在同一格
+          const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
 
           if (item.isPrimary) {
             return (
@@ -80,14 +60,11 @@ export function BottomNavView({
             );
           }
 
-          const badge = item.badge && item.badge > 0 ? item.badge : null;
-
           return (
             <Link
               key={item.href}
               href={item.href}
               aria-current={isActive ? "page" : undefined}
-              aria-label={badge ? `${item.label}，${badge} 筆待確認` : undefined}
               className={cn(
                 "flex flex-col items-center justify-center gap-1",
                 isActive ? "text-primary" : "text-on-surface-variant hover:text-on-surface",
@@ -95,16 +72,11 @@ export function BottomNavView({
             >
               <span
                 className={cn(
-                  "relative flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-m3-short",
+                  "flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-m3-short",
                   isActive && "bg-primary-container",
                 )}
               >
                 <Icon className="h-5 w-5" />
-                {badge ? (
-                  <span className="absolute -top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-money-expense px-1 font-mono text-[11px] font-medium leading-none tabular-nums text-primary-on">
-                    {badge > 99 ? "99+" : badge}
-                  </span>
-                ) : null}
               </span>
               <span className="text-[11px] font-medium leading-none">{item.label}</span>
             </Link>
