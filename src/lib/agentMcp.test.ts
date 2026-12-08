@@ -97,6 +97,7 @@ describe("MCP protocol", () => {
       "add_category",
       "update_category",
       "rename_group",
+      "set_group_exclude_from_stats",
       "delete_category",
       "delete_group",
     ]);
@@ -477,13 +478,116 @@ describe("MCP category tools", () => {
           : null,
     );
     const result = await call(client, "add_category", { group: "寵物", name: "飼料", createGroup: true });
-    expect(result.json()).toEqual({ created: true, groupCreated: true, category: "寵物/飼料" });
+    expect(result.json()).toEqual({ created: true, groupCreated: true, category: "寵物/飼料", groupExcludedFromStats: false });
     expect(writesOf(calls)[0]).toMatchObject({
       table: "category_groups",
       op: "insert",
       payload: { user_id: "user-1", name: "寵物", sort_order: 40 },
     });
     expect(writesOf(calls)[1]).toMatchObject({ table: "categories", payload: { category_group_id: "g-pet", sort_order: 10 } });
+  });
+
+  it("add_category can mark the group it creates as excluded from personal stats", async () => {
+    const created = (c: Call) =>
+      c.table === "category_groups" && c.op === "insert"
+        ? { data: { id: "g-wife", name: "老婆附卡", sort_order: 40 } }
+        : c.table === "categories" && c.op === "insert"
+          ? { data: { id: "c-new" } }
+          : null;
+    const { client, calls } = world(created);
+    const result = await call(client, "add_category", { group: "老婆附卡", name: "附卡消費", createGroup: true, excludeFromStats: true });
+    expect(result.json()).toEqual({ created: true, groupCreated: true, category: "老婆附卡/附卡消費", groupExcludedFromStats: true });
+    expect(writesOf(calls)[0].payload).toEqual({ user_id: "user-1", name: "老婆附卡", sort_order: 40, exclude_from_stats: true });
+
+    // 沒帶就是預設：不排除，也不送這個欄位。
+    const plain = world(created);
+    const defaulted = await call(plain.client, "add_category", { group: "老婆附卡", name: "附卡消費", createGroup: true });
+    expect(defaulted.json().groupExcludedFromStats).toBe(false);
+    expect(writesOf(plain.calls)[0].payload).toEqual({ user_id: "user-1", name: "老婆附卡", sort_order: 40 });
+  });
+
+  it("add_category refuses excludeFromStats for an existing group or without createGroup, and a non-boolean value", async () => {
+    const { client, calls } = world();
+    const existing = await call(client, "add_category", { group: "個人", name: "健身", excludeFromStats: true });
+    expect(existing.isError).toBe(true);
+    expect(existing.text).toContain("set_group_exclude_from_stats");
+    expect((await call(client, "add_category", { group: "寵物", name: "飼料", excludeFromStats: true })).isError).toBe(true);
+    expect((await call(client, "add_category", { group: "寵物", name: "飼料", createGroup: true, excludeFromStats: "yes" })).isError).toBe(true);
+    expect(writesOf(calls)).toHaveLength(0);
+  });
+
+  it("set_group_exclude_from_stats changes only the switch of the user's own group and reports before and after", async () => {
+    const { client, calls } = world();
+    const result = await call(client, "set_group_exclude_from_stats", { group: "個人", excludeFromStats: true });
+    expect(result.json()).toEqual({ updated: true, group: "個人", before: false, after: true, categories: 2 });
+    expect(writesOf(calls)).toHaveLength(1);
+    expect(writesOf(calls)[0]).toMatchObject({
+      table: "category_groups",
+      op: "update",
+      filters: { user_id: "user-1", id: "g-personal" },
+      payload: { exclude_from_stats: true },
+    });
+    expect(calls.every((c) => c.filters.user_id === "user-1")).toBe(true);
+  });
+
+  it("set_group_exclude_from_stats writes nothing when the value is already set, the group is unknown or the value is not a boolean", async () => {
+    const { client, calls } = world();
+    const same = await call(client, "set_group_exclude_from_stats", { group: "個人", excludeFromStats: false });
+    expect(same.json()).toEqual({ updated: false, group: "個人", before: false, after: false, categories: 2 });
+    expect((await call(client, "set_group_exclude_from_stats", { group: "不存在", excludeFromStats: true })).isError).toBe(true);
+    expect((await call(client, "set_group_exclude_from_stats", { group: "個人", excludeFromStats: "true" })).isError).toBe(true);
+    expect((await call(client, "set_group_exclude_from_stats", { group: "個人" })).isError).toBe(true);
+    expect(writesOf(calls)).toHaveLength(0);
+  });
+
+  it("get_month_summary follows the switch: totals move between totalSpent and excludedSpent, nothing else changes", async () => {
+    // 有狀態的假資料庫：開關寫進去之後，下一次查詢就讀得到。
+    const groups = [
+      { id: "g-me", name: "個人", sort_order: 10, exclude_from_stats: false },
+      { id: "g-wife", name: "老婆附卡", sort_order: 20, exclude_from_stats: false },
+      { id: "g-company", name: "好初公司帳", sort_order: 30, exclude_from_stats: true },
+    ];
+    const categories = [
+      { id: "c-food", name: "飲食", sort_order: 10, category_group_id: "g-me", category_groups: { name: "個人" } },
+      { id: "c-card", name: "附卡消費", sort_order: 10, category_group_id: "g-wife", category_groups: { name: "老婆附卡" } },
+      { id: "c-tools", name: "工具", sort_order: 10, category_group_id: "g-company", category_groups: { name: "好初公司帳" } },
+    ];
+    const { client, calls } = fakeSupabase((c) => {
+      if (c.table === "category_groups") {
+        const mine = groups.filter((g) => !("id" in c.filters) || g.id === c.filters.id);
+        if (c.op === "update") Object.assign(mine[0], c.payload);
+        return { data: mine };
+      }
+      if (c.table === "categories") return { data: categories };
+      if (c.table === "budgets") return { data: [{ category_id: "c-food", allocated: 12000 }, { category_id: "c-card", allocated: 3000 }] };
+      if (c.table === "monthly_incomes") return { data: { amount: 90000 } };
+      if (c.table === "transactions") {
+        return { data: [{ category_id: "c-food", amount: 500 }, { category_id: "c-card", amount: 8000 }, { category_id: "c-tools", amount: 700 }] };
+      }
+      return { data: [] };
+    });
+    const totals = async () => {
+      const { totalBudget, totalSpent, excludedSpent } = (await call(client, "get_month_summary", {})).json();
+      return { totalBudget, totalSpent, excludedSpent };
+    };
+
+    expect(await totals()).toEqual({ totalBudget: 15000, totalSpent: 8500, excludedSpent: 700 });
+
+    const on = await call(client, "set_group_exclude_from_stats", { group: "老婆附卡", excludeFromStats: true });
+    expect(on.json()).toMatchObject({ updated: true, before: false, after: true });
+    expect(await totals()).toEqual({ totalBudget: 12000, totalSpent: 500, excludedSpent: 8700 });
+
+    const off = await call(client, "set_group_exclude_from_stats", { group: "老婆附卡", excludeFromStats: false });
+    expect(off.json()).toMatchObject({ updated: true, before: true, after: false });
+    expect(await totals()).toEqual({ totalBudget: 15000, totalSpent: 8500, excludedSpent: 700 });
+
+    // 只寫了大項的開關兩次；公司帳的設定沒被動到，交易、預算、小項都沒有寫入。
+    const writes = calls.filter((c) => c.op !== "select");
+    expect(writes.map((c) => [c.table, c.op, c.filters.id])).toEqual([
+      ["category_groups", "update", "g-wife"],
+      ["category_groups", "update", "g-wife"],
+    ]);
+    expect(groups[2].exclude_from_stats).toBe(true);
   });
 
   it("add_category removes the group it just created when the category cannot be created", async () => {

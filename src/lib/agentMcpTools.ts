@@ -7,7 +7,7 @@ import {
   type RecurringExpense,
   type RecurringStatus,
 } from "./recurringExpenses";
-import { excludedCategoryIds } from "./personalStats";
+import { excludedCategoryIds, isExcludedGroup } from "./personalStats";
 import { fetchRecurringMonthTransactions } from "./recurringExpensesServer";
 import type { Category, CategoryGroup } from "./types";
 import { getTodayInTaipei, monthDateRange, toMonthId } from "./utils";
@@ -90,6 +90,13 @@ function text(args: Record<string, unknown>, key: string): string | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "string") throw new AgentToolError(`${key} 必須是文字`);
   return value.trim() || undefined;
+}
+
+function bool(args: Record<string, unknown>, key: string): boolean | undefined {
+  const value = args[key];
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "boolean") throw new AgentToolError(`${key} 必須是 true 或 false`);
+  return value;
 }
 
 function requiredText(args: Record<string, unknown>, key: string): string {
@@ -665,7 +672,13 @@ function categoriesIn(structure: Structure, groupId: string) {
 }
 
 /** 找到大項；找不到時只有 createGroup 為 true 才新增（避免打錯字就多出一個大項）。 */
-async function resolveOrCreateGroup(context: AgentToolContext, structure: Structure, args: Record<string, unknown>, key: string) {
+async function resolveOrCreateGroup(
+  context: AgentToolContext,
+  structure: Structure,
+  args: Record<string, unknown>,
+  key: string,
+  options: { excludeFromStats?: boolean } = {},
+) {
   const requested = requiredText(args, key);
   const existing = findGroup(structure, requested);
   if (existing) return { group: existing, created: false };
@@ -677,7 +690,13 @@ async function resolveOrCreateGroup(context: AgentToolContext, structure: Struct
   const name = newNameArg(args, key) as string;
   const { data, error } = await context.supabase
     .from("category_groups")
-    .insert({ user_id: context.userId, name, sort_order: nextSortOrder(structure.groups) })
+    .insert({
+      user_id: context.userId,
+      name,
+      sort_order: nextSortOrder(structure.groups),
+      // 只有要排除時才帶這個欄位：預設就是 false，也讓還沒有這個欄位的資料庫照常能新增大項。
+      ...(options.excludeFromStats ? { exclude_from_stats: true } : {}),
+    })
     .select("id,name,sort_order")
     .single();
   if (error) {
@@ -693,18 +712,26 @@ async function removeGroup(context: AgentToolContext, groupId: string) {
 }
 
 const GROUP_ARG = { type: "string", description: "大項名稱，以 list_options 的 groups 為準" };
+const EXCLUDED_NOTE =
+  "標成「不算進個人統計」(excludedFromStats) 的大項，底下的帳照樣記、照樣查得到，但不算進 get_month_summary 的 totalBudget／totalSpent，花費另外加總在 excludedSpent；App 的預算合計、本月總覽與報表也不算它。";
 const CREATE_GROUP_ARG = { type: "boolean", description: "大項不存在時是否新增。只有使用者明確要新增大項時才設 true" };
 
 const addCategory: AgentTool = {
   name: "add_category",
   description:
-    "在某個大項底下新增一個小項（分類）。要「新增大項」也用這個工具：帶 createGroup: true，並給它第一個小項的名稱（大項底下至少要有一個小項才會顯示在 App）。新的小項預算是 0，不影響任何已記的帳。",
+    "在某個大項底下新增一個小項（分類）。要「新增大項」也用這個工具：帶 createGroup: true，並給它第一個小項的名稱（大項底下至少要有一個小項才會顯示在 App）。新的小項預算是 0，不影響任何已記的帳。新增大項時可以帶 excludeFromStats: true（例如公司帳、家人的附卡）：" +
+    EXCLUDED_NOTE +
+    "現有的大項要改這個設定，請用 set_group_exclude_from_stats。",
   inputSchema: {
     type: "object",
     properties: {
       group: GROUP_ARG,
       name: { type: "string", description: "新小項的名稱（最多 30 字，不能含「/」）" },
       createGroup: CREATE_GROUP_ARG,
+      excludeFromStats: {
+        type: "boolean",
+        description: "只在 createGroup: true 新增大項時有用：新大項是否「不算進個人統計」。預設 false",
+      },
     },
     required: ["group", "name"],
     additionalProperties: false,
@@ -718,7 +745,13 @@ const addCategory: AgentTool = {
     if (existingGroup && categoriesIn(structure, existingGroup.id).some((c) => normalize(c.name) === normalize(name))) {
       throw new AgentToolError(`「${existingGroup.name}」底下已經有「${name}」了`);
     }
-    const { group, created } = await resolveOrCreateGroup(context, structure, args, "group");
+    const excludeFromStats = bool(args, "excludeFromStats") ?? false;
+    if (excludeFromStats && (existingGroup || args.createGroup !== true)) {
+      throw new AgentToolError(
+        "excludeFromStats 只能在 createGroup: true 新增大項時使用。現有的大項請改用 set_group_exclude_from_stats。",
+      );
+    }
+    const { group, created } = await resolveOrCreateGroup(context, structure, args, "group", { excludeFromStats });
 
     const { data, error } = await context.supabase
       .from("categories")
@@ -752,7 +785,12 @@ const addCategory: AgentTool = {
     );
     if (budget.error) console.error("[mcp] add_category could not create the budget row", { code: budget.error.code });
 
-    return { created: true, groupCreated: created, category: `${group.name}/${name}` };
+    return {
+      created: true,
+      groupCreated: created,
+      category: `${group.name}/${name}`,
+      ...(created ? { groupExcludedFromStats: excludeFromStats } : {}),
+    };
   },
 };
 
@@ -857,6 +895,51 @@ const renameGroup: AgentTool = {
   },
 };
 
+const setGroupExcludeFromStats: AgentTool = {
+  name: "set_group_exclude_from_stats",
+  description:
+    "設定一個現有的大項要不要「不算進個人統計」。" + EXCLUDED_NOTE + "只改這個開關，不會動任何交易、預算或小項。回傳修改前後的值。",
+  inputSchema: {
+    type: "object",
+    properties: {
+      group: GROUP_ARG,
+      excludeFromStats: { type: "boolean", description: "true＝不算進個人統計；false＝算進個人統計" },
+    },
+    required: ["group", "excludeFromStats"],
+    additionalProperties: false,
+  },
+  readOnly: false,
+  async run(args, context) {
+    const excludeFromStats = bool(args, "excludeFromStats");
+    if (excludeFromStats === undefined) throw new AgentToolError("缺少 excludeFromStats");
+    const structure = await loadStructure(context);
+    const group = requireGroup(structure, requiredText(args, "group"));
+
+    const current = await context.supabase
+      .from("category_groups")
+      .select("*")
+      .eq("user_id", context.userId)
+      .eq("id", group.id)
+      .limit(1);
+    if (current.error) throw current.error;
+    const row = ((current.data ?? []) as CategoryGroup[])[0];
+    if (!row) throw new AgentToolError("找不到這個大項，可能剛被刪除。請用 list_options 重新查。");
+    const before = isExcludedGroup(row);
+    const result = { group: group.name, before, after: excludeFromStats, categories: categoriesIn(structure, group.id).length };
+    if (before === excludeFromStats) return { updated: false, ...result };
+
+    const { data, error } = await context.supabase
+      .from("category_groups")
+      .update({ exclude_from_stats: excludeFromStats })
+      .eq("user_id", context.userId)
+      .eq("id", group.id)
+      .select("id");
+    if (error) throw error;
+    if ((data ?? []).length === 0) throw new AgentToolError("找不到這個大項，可能剛被刪除。請用 list_options 重新查。");
+    return { updated: true, ...result };
+  },
+};
+
 /** 這個小項有沒有被用到：任何一筆交易、固定費用或刷卡自動歸類規則。有的話不能刪。 */
 async function categoryUsage(context: AgentToolContext, categoryId: string) {
   const check = (table: string) =>
@@ -948,6 +1031,7 @@ export const AGENT_TOOLS: AgentTool[] = [
   addCategory,
   updateCategory,
   renameGroup,
+  setGroupExcludeFromStats,
   deleteCategory,
   deleteGroup,
 ];

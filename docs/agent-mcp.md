@@ -34,9 +34,10 @@ xAI API 的寫法（Responses API 的 `tools`）：
 | `set_budget` | 設定某分類某個月的預算（整個覆蓋） | 是 |
 | `list_fixed_expenses` | 列出固定費用設定，以及每一條這個月的狀態（已記／還沒到期／等確認金額…） | 否 |
 | `save_fixed_expense` | 新增或修改一條固定費用（改金額、改日期、暫停） | 是 |
-| `add_category` | 在大項底下新增小項；帶 `createGroup: true` 可以同時新增大項 | 是 |
+| `add_category` | 在大項底下新增小項；帶 `createGroup: true` 可以同時新增大項，這時可再帶 `excludeFromStats: true` 讓新大項不算進個人統計 | 是 |
 | `update_category` | 把小項搬到另一個大項，或改名 | 是 |
 | `rename_group` | 大項改名 | 是 |
+| `set_group_exclude_from_stats` | 設定現有的大項要不要「不算進個人統計」（例如公司帳、家人的附卡）；只改開關，不動交易與預算，回傳修改前後的值 | 是 |
 | `delete_category` | 刪除「從來沒用過」的小項 | 是 |
 | `delete_group` | 刪除「底下沒有小項」的大項 | 是 |
 
