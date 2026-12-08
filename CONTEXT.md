@@ -33,7 +33,7 @@ Matt 的原話重點：調整預算的介面要比較方便；房租、訂閱這
    - **還沒驗證**：排程第一次自己跑（12/9 08:00）有沒有成功；12/10 有沒有自動記房租並收到 Telegram。設定頁在本機只看過未登入的版面，登入後的實際操作還沒有人試過。
    - 投資存款每月 $100,000：Matt 給了金額，但還沒說每月幾號、從哪個帳戶、記到哪個分類（今年沒有任何「投資」大項的存款紀錄可參考），所以還沒建，等他回答或自己在頁面上加。
    - MCP 入口已啟用（2026-12-08）：Matt 要求代為操作，由 Claude 用 Railway CLI 在本機產生隨機金鑰直接存進 `lite-ynab` 服務的 `AGENT_MCP_SECRET`，金鑰沒有顯示在對話或寫進任何檔案。已用正式資料驗證只讀工具（`tools/list`、`list_fixed_expenses`、`get_month_summary`）都正常，沒帶金鑰回 401；會寫入的工具還沒在正式站試過。Grok bot（小助理 Bibo）12/8 已用金鑰連上；它無法把金鑰存成「正式連接器」，建議加 OAuth，Matt 決定先不做（只有一個 agent 在用）。
-   - 12/8 加了調整分類的 MCP 工具（`add_category`、`update_category`、`rename_group`、`delete_category`、`delete_group`）：Matt 要 agent 能新增大項、把小項搬到別的大項。刪除刻意只限沒用過的小項與空的大項（刪分類會連帶刪交易）。只跑過自動測試與 staging 的 SQL 驗證（交易、預算會跟著搬），還沒在正式站實際呼叫過。
+   - 12/8 加了調整分類的 MCP 工具（`add_category`、`update_category`、`rename_group`、`delete_category`、`delete_group`）：Matt 要 agent 能新增大項、把小項搬到別的大項。刪除刻意只限沒用過的小項與空的大項（刪分類會連帶刪交易）。12/8 下午 Grok bot 已在正式站實際用過：新增大項「好初公司帳」「訂閱」、把既有的訂閱類小項搬過去、新增小項、記了 6 筆補記交易，資料庫核對結果都正確（8 個大項、47 個小項）。
    - 現有欄位 `categories.is_auto`／`auto_amount` 是「固定預算金額」，不是自動記帳，別混用。
 2. （12/7 已上線）**預算分配頁每個項目加一條可以拉的 bar**，保留數字輸入（`src/app/budget-allocation/`，`components/BudgetCategoryRow.tsx`、`hooks/useBudgetAutosave.ts`）。
 3. （12/7 已上線，只做在預算分配頁）**常用的項目排前面**：依最近三個月使用次數自動排序；半年沒用的收進預設收合的「很少用」區塊。
