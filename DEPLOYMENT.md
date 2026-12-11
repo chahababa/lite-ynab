@@ -1,6 +1,6 @@
 # DEPLOYMENT
 
-Lite YNAB 目前部署於 `Railway`（2026-10-24 自 Zeabur 搬遷；舊網址 lite-ynab.zeabur.app 並行至 2026-12-01），資料庫與登入服務使用 `Supabase`。
+Lite YNAB 目前部署於 `Railway`（2026-10-24 自 Zeabur 搬遷；舊網址 lite-ynab.zeabur.app 已於 2026-12 停止服務），資料庫與登入服務使用 `Supabase`。
 
 正式網址：https://ynab.hoochuu.com.tw/
 

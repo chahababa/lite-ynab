@@ -1,8 +1,17 @@
 # STATUS
 
-更新日期：2026-12-06
+更新日期：2026-12-11
 
-## 最新變更（2026-11-19 ～ 2026-12-06）
+## 最新變更（2026-12-07 ～ 2026-12-11）
+
+- 固定費用自動記帳（12/8 上線）：12/10 排程第一次到期，自動記了房租 $35,000 與投資存款 $100,000
+- 大項可標成「不算進個人統計」（好初公司帳、投資、老婆附卡）；預算頁上方改成四格
+- 報表頁改成先給結論再看細項；底部導覽列改成五格
+- 給外部 AI agent 的 MCP 入口啟用，可記帳、調整分類、設定固定費用
+- 預算分配頁加拉桿、常用項目排前面、半年沒用的收進「很少用」
+- 細節見 `CHANGELOG.md`
+
+## 前次變更（2026-11-19 ～ 2026-12-06）
 
 - 記帳流程改版（2026-11-23 ～ 11-25）：新增「本月」頁取代主控臺與預算使用；底部導覽改為「本月／刷卡／記一筆／交易／設定」；記一筆的分類格顯示剩餘額度並用整格顏色區分大項
 - 中信刷卡通知收件匣於 2026-11-24 正式啟用（Railway 第二個服務 `lite-ynab-ctbc-worker`，每天 17:00 後收信）；刷卡待確認畫面簡化、放進底部導覽、新增自動歸類規則（migration `20261125060000_ctbc_auto_rules.sql`）
@@ -19,7 +28,7 @@
 - **預防再發生（12/6 上線）**：備份排程器加上暫時性失敗重讀與自我恢復；新增每日健康通知，備份失敗或前一天刷卡收信失敗時發 Telegram（細節見 `DEPLOYMENT.md`）
 - 追蹤議題：chahababa/lite-ynab#90
 
-## 前次變更（2026-10-23 ～ 2026-11-12）
+## 更早（2026-10-23 ～ 2026-11-12）
 
 - 正式部署自 Zeabur 搬到 Railway，正式網址改為 https://ynab.hoochuu.com.tw/ （舊網址 lite-ynab.zeabur.app 並行至 2026-12-01）；步驟與變數名稱清單見 `docs/railway-migration-20261023.md`
 - 每日備份排程器的正式端點守衛改為 ynab.hoochuu.com.tw
@@ -29,9 +38,9 @@
 
 ## 資料庫環境現況（2026-11-19 盤點）
 
-- 正式：Supabase 專案「Lite YNAB」。已套用 18 個 migration；repo 內的 `20260917040000_tenant_scoped_monthly_budget_reset.sql` 是 repository-only，**刻意未套用**，程式也仍呼叫舊版 `reset_monthly_auto_budgets(text)`，兩邊一致
+- 正式：Supabase 專案「Lite YNAB」。2026-11-19 當時已套用 18 個 migration（現況見文末清單）；repo 內的 `20260917040000_tenant_scoped_monthly_budget_reset.sql` 是 repository-only，**刻意未套用**，程式也仍呼叫舊版 `reset_monthly_auto_budgets(text)`，兩邊一致
 - 測試：Supabase 專案「lite-ynab-staging」。2026-11-19 補套 3 個 migration（月初始化收入帶入、引用歸屬檢查、交易來源唯一性），目前與正式的差異只剩 CTBC 相關的 migration 未套
-- 2026-12-08：`20261208010000_recurring_expenses.sql`（固定費用）staging 與正式都已套用
+- 2026-12-08：`20261208010000_recurring_expenses.sql`（固定費用）、`20261208020000_category_group_exclude_from_stats.sql`（不算進個人統計）staging 與正式都已套用
 - 本機開發預設連 staging，做法見 README「本機啟動」
 
 ## 更早（2026-10-08）：CTBC 信用卡通知收件匣（當時預設關閉，已於 2026-11-24 啟用）
@@ -52,148 +61,66 @@
 
 ## 專案階段
 
-專案目前已進入可實際操作的 beta 階段，並已**正式部署上線**。
+已正式上線、Matt 每天實際在用。
 
-正式網址：https://ynab.hoochuu.com.tw/ （Railway；舊網址 lite-ynab.zeabur.app 並行至 2026-12-01）
-
-主流程已可用，並完成：
-- 主控臺
-- 快速記帳
-- 正式版預算分配
-- 預算使用儀表板
-- 全部交易
-- 報表
-
-## 已完成
-
-### 核心功能
-
-- 登入 / 註冊
-- 主控臺 Dashboard
-- 快速記帳頁
-- 預算分配中心
-- 預算使用儀表板
-- 全部交易要
-- 報表頁
-
-### 預算與分類
-
-- 大項分類管理
-- 小項分類管理
-- 支付方式管理
-- 固定預算設定
-- 每月預算初始化
-- 快速記帳分類設定
-- 複製上月預算
-- 批次套用固定預算
-
-### 新版預算分配頁
-
-- 表格式預算分配介面
-- 本月收入、已分配、剩餘可分配置頂摘要
-- 本月預算自動儲存
-- 固定預算自動儲存
-- 大項收合 / 展開
-- 大項齒輪設定
-  - 重新命名
-  - 刪除大項
-  - 新增小項目
-- 小項齒輪設定
-  - 加入 / 移出快速記帳
-  - 重新命名
-  - 刪除該項目
-- 支付方式管理整塊已補齊
-
-### 預算使用頁
-
-- 今日 / 本月切換
-- 已支出與剩餘可用儀表板
-- 超支項目統計
-- 依使用率排序
-- 超支與高使用率項目優先顯示
-
-### 交易與報表
-
-- 快速記帳控制台
-- 首頁彈窗記帳
-- 交易編修 / 刪除
-- 交易搜尋 / 日期區間 / 金額區間 / 排序
-- 匯出交易 CSV
-- 報表分析
-- 支付方式統計
-- 報表 CSV / Excel 匯出
-
-### UI / UX
-
-- 主要頁面已整理成同一套控制台風格
-- 頁面選單已整合導覽、上一頁、帳號資訊與登出
-- 藍色頁首標題列
-- 手機寬度版型修正
-- 文字不要貼左框
-- 數字輸入框置中
-- 大項分類標籤加上固定色系
-
-### 測試
-
-- `npm run typecheck` 通過
-- `npm run test` 通過
-- 2026-11-12 本機實測：`44` 個測試檔、`348` 個測試通過（另 1 個 skipped）
+正式網址：https://ynab.hoochuu.com.tw/ （Railway）。舊網址 lite-ynab.zeabur.app 已不提供服務（2026-12-11 檢查回 502）；Zeabur 後台的舊專案是否刪除，要 Matt 登入確認。
 
 ## 目前頁面分工
 
+底部導覽列固定五格：本月、預算、記一筆、交易、設定。刷卡待確認的筆數用紅點顯示在「本月」。
+
 - `本月 /month`
-  - 本月已花、剩餘可用、各分類使用狀況（取代原本的主控臺與預算使用頁）
+  - 本月已花、剩餘可用、各分類使用狀況；上方有「看上個月的花費報告」入口
+- `預算 /budget-allocation`
+  - 上方四格（本月已分配、剩餘可分配、建議分配、上個月花了）；每個小項有拉桿與數字框；常用的排前面、半年沒用的收進「很少用」
+  - 大項齒輪選單：改名、刪除、新增小項、「不算進個人統計」開關
+  - 引導模式在 `/budget-allocation/wizard`
 - `記一筆 /quick-entry`
-  - 極速輸入，偏手機捷徑用途
-- `刷卡待確認 /settings/email-import`
-  - 中信刷卡通知收進來後在這裡確認歸類；自動歸類規則在 `/settings/auto-rules`
-- `預算分配 /budget-allocation`
-  - 月初規劃、分類管理、支付方式管理、固定預算設定
-- `全部交易 /transactions`
-  - 查帳、篩選、編修
+  - 極速輸入；分類格顯示剩餘額度；「其他分類」裡半年沒用的收進「很少用」
+- `交易 /transactions`
+  - 查帳、篩選、編修、匯出 CSV
 - `報表 /reports`
-  - 分析、比較、統計
+  - 預設看上個月；先給大數字與白話結論，再看大筆支出、與前月比較、圓餅圖、近六個月趨勢、各項目花費對預算
+- `設定 /settings`
+  - `刷卡待確認 /settings/email-import`：中信刷卡通知收進來後在這裡確認歸類
+  - `自動歸類規則 /settings/auto-rules`
+  - `固定費用 /settings/recurring-expenses`：房租這類每月固定的費用，到期自動記帳
+  - `YNAB 匯入 /settings/ynab-import`
+- `隱私權政策 /privacy`（公開）
 
-## 尚未完成
+## 背景排程與對外窗口
 
-### 功能強化
+- 刷卡通知收信：Railway 服務 `lite-ynab-ctbc-worker`，每天 17:00（台北）後讀 Gmail
+- 每日交易備份到 Google Sheets：GitHub workflow `daily-transaction-backup.yml`，每天約 03:30；跑完會呼叫 `/api/cron/health-alert`，備份失敗或前一天刷卡收信失敗才發 Telegram，沒問題不發
+- 固定費用自動記帳：GitHub workflow `recurring-expenses.yml`，每天約 08:00，呼叫 `/api/cron/recurring-expenses`
+- 給外部 AI agent 的 MCP 入口 `POST /api/mcp`（`AGENT_MCP_SECRET`），說明見 `docs/agent-mcp.md`
+- 個人儀表板用的唯讀摘要 `GET /api/dashboard/summary`（`DASHBOARD_READ_SECRET`）
 
-- 報表頁互動深化
-  - 點圖表自動篩選
-  - 更細的 drill-down
-- 預算使用頁可再補更強的儀表板摘要
-- 預算分配頁仍可再做更細節的提示與引導
+## 測試
 
-### 部署與整合
+- 2026-12-11 本機實測：`npm run test` 64 個測試檔、658 個測試通過（另 1 個 skipped）；`npm run typecheck` 通過；`npm run lint` 0 個錯誤
+- 推上 `main` 後 GitHub CI 會再跑一次，通過才算數
 
-- ~~Zeabur 正式部署~~ ✅ 已完成（2026-04-05）
-- ~~搬遷至 Railway（ynab.hoochuu.com.tw）~~ ✅ 已完成（2026-10-24）
-- ~~正式環境驗證~~ ✅ 已完成（6 個頁面路由驗證通過）
-- ~~Google Sheets 每日交易備份~~ ✅ 已完成（2026-09-17）
-- ~~CTBC 收件匣正式啟用~~ ✅ 已完成（2026-11-24）
-- Zeabur 舊站於 2026-12-01 後收掉
+## 還沒做／想做的
 
-部署紀錄與注意事項已整理在：
-- `DEPLOYMENT.md`
+待辦與等 Matt 決定的事以 `CONTEXT.md` 為準，這裡只列方向：
 
-### 測試補強
-
-- 更多 edge case 測試
+- 預算偏低：12 月預算約 $92,800，近三個月實際月平均約 $148,000
+- 報表頁：沒設預算的項目會被算成「超支」，還沒決定要不要改
+- 分類重疊整理（列清單給 Matt 逐項決定）
 - 端對端測試
 
 ## 目前重要規則
 
-- 主控臺與預算分配已經分工
-  - 主控臺只保留日常操作
-  - 預算分配是唯一管理中心
-- 預算分配與預算使用已經分工
-  - 預算分配負責月初設定
-  - 預算使用負責查看本月花費與剩餘
-- 純數字輸入框一律置中
-- 文字輸入框文字不要緊貼左框
+- 使用者可見文字一律繁體中文、台灣用語
+- 純數字輸入框一律置中；文字輸入框文字不要緊貼左框
 - 大項分類標籤必須有固定色系
+- 改畫面呈現之前先畫示意圖給 Matt 看
+- 其餘見 `AGENTS.md`
 
 ## Migration 清單
+
+正式資料庫已套用 21 個（2026-12-11 核對）。staging 沒有三個 CTBC 的 migration。
 
 - `202604020001_init_lite_ynab.sql`
 - `202604030001_fix_default_category_labels.sql`
@@ -201,3 +128,19 @@
 - `202604030003_translate_default_categories_to_zh_hant.sql`
 - `202604030004_add_budget_planning_groups_and_payment_methods.sql`
 - `202604030005_stop_recreating_deleted_default_categories.sql`
+- `202604110001_merge_duplicate_english_categories.sql`
+- `202605180001_monthly_auto_budget_reset.sql`
+- `202605180002_add_transaction_source_fields.sql`
+- `202605210001_merge_duplicate_rent_category_helpers.sql`
+- `202605210002_fix_duplicate_rent_category_helper_array_concat.sql`
+- `202605210003_fix_duplicate_rent_helper_conflict_target.sql`
+- `202605210004_fix_duplicate_rent_preview_notes_array.sql`
+- `202607030001_month_init_income_carry_no_backfill.sql`
+- `20260703120000_enforce_reference_ownership.sql`
+- `20260917040000_tenant_scoped_monthly_budget_reset.sql`（**只放在 repo，刻意不套用到任何遠端資料庫**）
+- `20260917050000_transaction_source_idempotency.sql`
+- `20261008002233_ctbc_inbox.sql`
+- `20261008013654_ctbc_worker_lifecycle.sql`
+- `20261125060000_ctbc_auto_rules.sql`
+- `20261208010000_recurring_expenses.sql`
+- `20261208020000_category_group_exclude_from_stats.sql`
