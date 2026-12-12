@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lite-ynab 配色方案預覽</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&family=Sora:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #e9e9e9; color: #222; font-family: Sora, "Noto Sans TC", "Microsoft JhengHei", sans-serif; padding: 24px 16px 40px; line-height: 1.6; }
+  h1 { font-size: 20px; }
+  .lead { font-size: 14px; color: #555; margin-top: 4px; }
+  .options { display: flex; flex-wrap: wrap; gap: 24px; margin-top: 20px; justify-content: center; }
+  .option { width: 340px; }
+  .option > h2 { font-size: 16px; }
+  .option > p { font-size: 13px; color: #555; min-height: 4.8em; margin-top: 2px; }
+
+  /* ---------- 三組配色 ---------- */
+  .a {
+    --page:#f6efe0; --card:#fffdf8; --ink:#14213d; --ink-soft:#4f5a73; --ink-faint:#6f7890; --line:#e6dcc6;
+    --accent:#ffc933; --accent-on:#14213d; --neutral-soft:#efe6d2; --neutral-icon:#8b93a8;
+    --income-block:#8fe0c2; --income-on:#14213d; --income-soft:#d9f5ea; --income-ink:#0b5e45; --income-icon:#149a72;
+    --expense-block:#ff9a8a; --expense-on:#14213d; --expense-soft:#ffe3dd; --expense-ink:#9c2416; --expense-icon:#e04a35;
+    --remain-block:#14213d; --remain-on:#ffc933; --remain-soft:#dfe5f3; --remain-ink:#14213d; --remain-icon:#2f55c9;
+    --warn-soft:#ffe6c7; --warn-ink:#8a4500; --warn-icon:#e07b00;
+    --c1-soft:#ffe6c7; --c1-ink:#8a4500; --c2-soft:#dfe5f3; --c2-ink:#22398f; --c3-soft:#ecdff7; --c3-ink:#5b2a8c; --c4-soft:#d9f5ea; --c4-ink:#0b5e45;
+  }
+  .b {
+    --page:#edf1e8; --card:#ffffff; --ink:#12261e; --ink-soft:#4a5d54; --ink-faint:#68796f; --line:#d9e0d2;
+    --accent:#ff9fc0; --accent-on:#12261e; --neutral-soft:#e3e9dd; --neutral-icon:#7e8f85;
+    --income-block:#b7e89a; --income-on:#12261e; --income-soft:#e3f6d6; --income-ink:#2c5e10; --income-icon:#4f9a1e;
+    --expense-block:#ff8f6b; --expense-on:#12261e; --expense-soft:#ffe2d8; --expense-ink:#9a2d0c; --expense-icon:#e0532a;
+    --remain-block:#12261e; --remain-on:#ff9fc0; --remain-soft:#d5e0da; --remain-ink:#12261e; --remain-icon:#1f6f54;
+    --warn-soft:#fff0c2; --warn-ink:#7a5200; --warn-icon:#d99a00;
+    --c1-soft:#fff0c2; --c1-ink:#7a5200; --c2-soft:#d8ecf5; --c2-ink:#0f5270; --c3-soft:#ffe1ec; --c3-ink:#8f1f4c; --c4-soft:#e3f6d6; --c4-ink:#2c5e10;
+  }
+  .c {
+    --page:#111418; --card:#1b1f25; --ink:#f3f1ea; --ink-soft:#b3b8c2; --ink-faint:#8d939e; --line:#2e343d;
+    --accent:#56d4ff; --accent-on:#0c1116; --neutral-soft:#262b33; --neutral-icon:#7b828e;
+    --income-block:#5fe08a; --income-on:#0c1116; --income-soft:#173524; --income-ink:#8ff0b0; --income-icon:#5fe08a;
+    --expense-block:#ff7a6b; --expense-on:#0c1116; --expense-soft:#3d1d1a; --expense-ink:#ffaea4; --expense-icon:#ff7a6b;
+    --remain-block:#56d4ff; --remain-on:#0c1116; --remain-soft:#12303d; --remain-ink:#9be5ff; --remain-icon:#56d4ff;
+    --warn-soft:#3a2a10; --warn-ink:#ffcf85; --warn-icon:#ffb454;
+    --c1-soft:#3a2a10; --c1-ink:#ffcf85; --c2-soft:#12303d; --c2-ink:#9be5ff; --c3-soft:#2f2145; --c3-ink:#d3b8ff; --c4-soft:#173524; --c4-ink:#8ff0b0;
+  }
+
+  /* ---------- 骨架（三組共用，照 SKELETON-STYLE.md） ---------- */
+  .phone { margin-top: 10px; background: var(--page); color: var(--ink); border-radius: 28px; border: 1px solid #0002; overflow: hidden; font-size: 16px; }
+  .screen { padding: 20px 16px 16px; }
+  .num { font-family: Archivo, "Noto Sans TC", sans-serif; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .top h3 { font-size: 24px; line-height: 1.2; }
+  .top small { font-size: 12px; color: var(--ink-soft); display: block; }
+  .iconbtn { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--ink-soft); }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .tile { border-radius: 24px; padding: 12px; }
+  .tile b { display: block; font-size: 17px; margin-top: 6px; line-height: 1.2; }
+  .tile span { font-size: 12px; font-weight: 500; opacity: .85; }
+  .tile.income { background: var(--income-block); color: var(--income-on); }
+  .tile.expense { background: var(--expense-block); color: var(--expense-on); }
+  .tile.remain { background: var(--remain-block); color: var(--remain-on); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 16px; margin-top: 12px; box-shadow: 0 1px 0 #0000000a, 0 8px 24px -14px #00000033; }
+  .card header { display: flex; align-items: center; gap: 10px; }
+  .card header h4 { font-size: 18px; }
+  .card header a { margin-left: auto; font-size: 14px; color: var(--ink-soft); }
+  .badge { width: 32px; height: 32px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+  .badge svg { width: 18px; height: 18px; }
+  .badge.solid { background: var(--remain-block); color: var(--remain-on); }
+  .row { padding: 10px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; margin-top: 8px; }
+  .row .l1 { display: flex; align-items: center; gap: 8px; }
+  .row .name { flex: 1; }
+  .row .amt { font-size: 14px; }
+  .row .of { font-size: 12px; color: var(--ink-soft); }
+  .pill { font-size: 12px; font-weight: 500; padding: 2px 8px; border-radius: 12px; }
+  .p1 { background: var(--c1-soft); color: var(--c1-ink); } .p2 { background: var(--c2-soft); color: var(--c2-ink); }
+  .p3 { background: var(--c3-soft); color: var(--c3-ink); } .p4 { background: var(--c4-soft); color: var(--c4-ink); }
+  .pwarn { background: var(--warn-soft); color: var(--warn-ink); }
+  .bar { height: 6px; border-radius: 99px; background: var(--neutral-soft); margin-top: 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 99px; background: var(--remain-icon); }
+  .bar i.over { background: var(--expense-icon); } .bar i.warn { background: var(--warn-icon); }
+
+  .form { display: flex; gap: 8px; margin-top: 12px; }
+  .input { flex: 1; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); padding: 0 12px; display: flex; align-items: center; justify-content: center; color: var(--ink-faint); font-size: 16px; min-width: 0; }
+  .btn { height: 40px; padding: 0 14px; border-radius: 12px; font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); white-space: nowrap; }
+  .btn.primary { background: var(--accent); color: var(--accent-on); }
+  .btn.second { background: var(--card); color: var(--ink); }
+  .btn.dark { background: var(--ink); color: var(--card); border-color: var(--ink); box-shadow: 0 3px 0 var(--neutral-icon); }
+  .btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .txn { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); min-height: 44px; }
+  .txn:first-of-type { border-top: 0; margin-top: 4px; }
+  .txn .t { flex: 1; min-width: 0; } .txn .t small { display: block; font-size: 12px; color: var(--ink-soft); }
+  .txn .neg { color: var(--expense-ink); font-size: 14px; } .txn .pos { color: var(--income-ink); font-size: 14px; }
+  .bi { background: var(--income-soft); color: var(--income-icon); } .be { background: var(--expense-soft); color: var(--expense-icon); }
+
+  .nav { background: var(--card); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 8px 10px; align-items: center; }
+  .nav div { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; line-height: 1; color: var(--ink-soft); }
+  .nav .cap { width: 44px; height: 28px; border-radius: 99px; display: grid; place-items: center; }
+  .nav .on { color: var(--ink); font-weight: 700; }
+  .nav .on .cap { background: var(--accent); color: var(--accent-on); border: 1.5px solid var(--ink); box-shadow: 0 2px 0 var(--ink); }
+  .nav .add { width: 48px; height: 48px; border-radius: 16px; background: var(--accent); color: var(--accent-on); border: 1.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); display: grid; place-items: center; }
+  .nav .add svg { width: 24px; height: 24px; stroke-width: 2.25; }
+
+  .swatches { display: flex; gap: 6px; margin-top: 10px; }
+  .swatches i { flex: 1; height: 28px; border-radius: 8px; border: 1px solid #0002; }
+</style>
+</head>
+<body>
+<h1>lite-ynab 配色方案（骨架相同，只換顏色）</h1>
+<p class="lead">三張都是同一個「本月」畫面的示意，數字是假的。版面、圓角、按鈕、字型都照個人儀表板的骨架；儀表板本身是「近白底＋炭黑字＋螢光萊姆綠」。</p>
+
+<div class="options" id="options"></div>
+
+<template id="tpl">
+  <div class="phone">
+    <div class="screen">
+      <div class="top">
+        <div><h3 class="num">12 月</h3><small>本月預算・還有 19 天</small></div>
+        <span class="iconbtn"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></span>
+      </div>
+      <div class="tiles">
+        <div class="tile income"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg><b class="num">$68,000</b><span>本月收入</span></div>
+        <div class="tile expense"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg><b class="num">$41,250</b><span>已經花掉</span></div>
+        <div class="tile remain"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><b class="num">$26,750</b><span>還能花</span></div>
+      </div>
+
+      <div class="card">
+        <header><span class="badge solid"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/></svg></span><h4 class="num">預算使用</h4><a>全部</a></header>
+        <div class="row"><div class="l1"><span class="pill p1">個人</span><span class="name">外食</span><span class="amt num">$6,480</span><span class="of">/ 8,000</span></div><div class="bar"><i style="width:81%"></i></div></div>
+        <div class="row"><div class="l1"><span class="pill p2">家庭</span><span class="name">日用品</span><span class="amt num">$2,900</span><span class="of">/ 3,000</span><span class="pill pwarn">快滿</span></div><div class="bar"><i class="warn" style="width:96%"></i></div></div>
+        <div class="row"><div class="l1"><span class="pill p3">吉他</span><span class="name">弦與配件</span><span class="amt num" style="color:var(--expense-ink)">$1,750</span><span class="of">/ 1,200</span></div><div class="bar"><i class="over" style="width:100%"></i></div></div>
+        <div class="form"><span class="input num">0</span><span class="btn primary">記一筆</span></div>
+        <div class="btns"><span class="btn second">＋ 新增細項</span><span class="btn dark">確認分配</span></div>
+      </div>
+
+      <div class="card">
+        <header><span class="badge solid"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><h4 class="num">最近交易</h4></header>
+        <div class="txn"><span class="badge be"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg></span><span class="t">午餐<small>外食・信用卡</small></span><span class="neg num">−$180</span></div>
+        <div class="txn"><span class="badge bi"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></span><span class="t">薪水<small>收入・<span class="pill p4">其他</span></small></span><span class="pos num">+$68,000</span></div>
+      </div>
+    </div>
+    <div class="nav">
+      <div class="on"><span class="cap"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9v9z"/></svg></span>本月</div>
+      <div><span class="cap"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg></span>預算</div>
+      <div><span class="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+      <div><span class="cap"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>交易</div>
+      <div><span class="cap"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></span>設定</div>
+    </div>
+  </div>
+</template>
+
+<script>
+  const OPTIONS = [
+    { cls: "a", title: "A｜海軍藍＋向日葵黃", desc: "暖米色的底、深海軍藍的字，主角是飽滿的向日葵黃。像一本好看的記帳本，穩重、溫暖，數字很清楚。", sw: ["#f6efe0", "#14213d", "#ffc933", "#8fe0c2", "#ff9a8a"] },
+    { cls: "b", title: "B｜森林綠＋櫻花粉", desc: "淡淡鼠尾草綠的底、墨綠的字，主角是櫻花粉。清爽、有植物感，比較柔和活潑。", sw: ["#edf1e8", "#12261e", "#ff9fc0", "#b7e89a", "#ff8f6b"] },
+    { cls: "c", title: "C｜深色＋電光藍", desc: "整個換成深色：炭黑底、米白字，主角是電光藍。晚上看不刺眼，色塊在黑底上特別亮；跟儀表板差最多。", sw: ["#111418", "#f3f1ea", "#56d4ff", "#5fe08a", "#ff7a6b"] },
+  ];
+  const tpl = document.getElementById("tpl");
+  const host = document.getElementById("options");
+  for (const o of OPTIONS) {
+    const el = document.createElement("section");
+    el.className = "option " + o.cls;
+    el.innerHTML = `<h2>${o.title}</h2><p>${o.desc}</p>`;
+    el.appendChild(tpl.content.cloneNode(true));
+    const sw = document.createElement("div");
+    sw.className = "swatches";
+    sw.innerHTML = o.sw.map((c) => `<i style="background:${c}" title="${c}"></i>`).join("");
+    el.appendChild(sw);
+    host.appendChild(el);
+  }
+</script>
+</body>
+</html>
