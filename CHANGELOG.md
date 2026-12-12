@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 2026-12-12
+
+- 全站外觀改版（v3.0）：版面改用個人儀表板的骨架（暖米色底、白卡片大圓角、硬邊立體按鈕、粗黑大數字、Sora＋Archivo 字型），配色採「海軍藍＋向日葵黃」。只改外觀，記帳邏輯、資料、資料庫結構都沒動。
+- 設計文件：新增 `design/SKELETON-STYLE.md`（可重複套用的版面骨架說明，配色留空）；`design/DESIGN-SPEC.md` 改寫為 v3.0；三組配色預覽在 `design/previews/palette-options.html`，改版後六頁截圖在 `design/previews/v3-pages/`。
+- 先前的 Material 3 淺色明亮風格淘汰；`design/components.md`、`design/design-tokens.json` 標示為舊版對照用。
+- 修正：預算頁「本月收入」旁的「儲存」按鈕在手機上不再斷成兩行。
+
 ## 2026-12-08
 
 - MCP 可以設定大項「不算進個人統計」：`add_category` 新增大項時可帶 `excludeFromStats: true`；新工具 `set_group_exclude_from_stats` 改現有大項的開關並回傳修改前後的值。只改開關，不動交易與預算。不需要改資料庫結構（App 的開關原本就在預算頁每個大項的齒輪選單）。

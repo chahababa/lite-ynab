@@ -32,8 +32,9 @@
 
 ## UI 設計風格
 
-- **v2.0+ (2026-05)**：Material 3 淺色明亮（Material You），所有金額走 `MoneyText` 元件（mono + tabular-nums + 千分位 + 語意化顏色），分類用 M3 cat palette + lucide icon。設計規範見 `design/DESIGN-SPEC.md`，hi-fi 設計稿在 `design/material3/`。
-- v1.0 的 Winamp 金屬鍍鉻擬物化已於 v2.1 完整淘汰（所有 chrome / neu / ink-paper-sun-mint legacy tokens 已從 tailwind.config.ts 移除，globals.css 也清掉 chrome custom CSS）。
+- **v3.0（2026-12）**：個人儀表板的版面骨架＋配色「海軍藍＋向日葵黃」——暖米色底、白卡片大圓角、硬邊立體按鈕（`btn-pop`）、粗黑大數字（Archivo）、內文 Sora。配色與規則見 `design/DESIGN-SPEC.md`，版面骨架見 `design/SKELETON-STYLE.md`，各頁截圖在 `design/previews/v3-pages/`。
+- 金額一律走 `MoneyText` 元件（tabular-nums + 千分位 + 語意化顏色），分類用固定色系 + lucide icon。
+- v2.0 的 Material 3 淺色明亮與 v1.0 的 Winamp 金屬風格都已淘汰；`design/material3/` 的設計稿僅供對照。
 
 ## 技衃棧
 
