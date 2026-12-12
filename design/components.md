@@ -1,3 +1,5 @@
+> ⚠️ 這份是 v2.0（Material 3）時期的元件說明，外觀已在 2026-12-12 改為 v3.0。元件的用途仍可參考，外觀請以 `design/DESIGN-SPEC.md` 與 `design/SKELETON-STYLE.md` 為準。
+
 # 核心元件實作｜Material 3
 
 ## 元件對照表（舊 chrome → 新 M3）

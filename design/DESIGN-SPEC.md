@@ -1,78 +1,77 @@
-# UI 設計規範｜Material 3 · Light & Bright
+# UI 設計規範｜個人儀表板骨架 ＋ 配色 A「海軍藍＋向日葵黃」
 
-> 本規範取代先前的 Winamp 金屬鍍鉻擬物化規範。
-> 視覺方向確認於 v2.0（淺色明亮 / 數字鮮明 / Material 3）。
+> v3.0（2026-12-12 Matt 選定）。取代 v2.0 的 Material 3 Light & Bright。
+> 版面骨架（版面結構、導覽列、卡片、按鈕、字型、間距）請看 `design/SKELETON-STYLE.md`；這份只記 lite-ynab 自己的配色與規則。
+> 三組候選配色的預覽：`design/previews/palette-options.png`。
 
 ## 一、風格定調
 
-- **風格定義**：Material 3（Material You），淺色明亮、空氣感強、數字資訊優先。
-- **視覺關鍵字**：tonal surfaces、柔和圓角、tabular numerals、語意化金錢顏色。
-- **靈感來源**：Google Wallet、Material 3 reference、現代記帳 app（如 Monarch、Copilot）。
+- 暖米色的底、近白的卡片、深海軍藍的字；主角是向日葵黃。
+- 卡片大圓角＋細邊＋淡陰影；按鈕是「硬邊立體」（深藍邊框＋實心底邊，按下去壓平）。
+- 大標與大數字用粗黑的 Archivo，其餘用 Sora＋思源黑體。
 
-## 二、Design Tokens
+## 二、顏色（值都在 `tailwind.config.ts`）
 
-- 完整 tokens 請參考 `design/design-tokens.json`。
-- 主要使用：M3 tonal palette + money semantic colors + Roboto / Noto Sans TC / Roboto Mono。
+| 名稱 | 色碼 | 用在哪裡 |
+|---|---|---|
+| `page`（＝`background`） | #f6efe0 | 整頁背景 |
+| `card`（＝`surface`） | #fffdf8 | 卡片、導覽列、輸入框 |
+| `ink`（＝`on-surface`） | #14213d | 主要文字、按鈕邊框與底邊、深色按鈕 |
+| `ink-soft`（＝`on-surface-variant`） | #4f5a73 | 次要文字 |
+| `ink-faint` | #6f7890 | placeholder、箭頭 |
+| `line`（＝`outline`） | #e6dcc6 | 卡片細邊、分隔線 |
+| `accent`／`accent-hover`／`accent-on` | #ffc933／#f5bb14／#14213d | 主要按鈕、導覽列目前所在頁、「記一筆」 |
+| `primary` | #2f55c9 | 文字連結、選取中的邊框、一般進度條（可以放在白底上的互動色；**不是**主要按鈕的底） |
+| `primary-container` | #dfe5f3 | 選取中的淺色底 |
+| `neutral-soft`／`neutral-icon` | #efe6d2／#8b93a8 | 滑過的底、進度條底槽／深色按鈕的底邊 |
 
-## 三、色彩使用規則
+金額的語意色：
 
-1. **主色（Primary `#1a73e8`）**：用於主要按鈕、強調、tab active、focus ring。
-2. **Surface 階層**：`background` < `surface` < `surfaceContainer` < `surfaceContainerHigh`。卡片預設用 `surface` + `outline` 細邊。
-3. **Money 三色**：
-   - 收入綠 `#1b873f`
-   - 支出紅 `#d32f2f`
-   - 剩餘藍 `#1a73e8`（與 primary 同色）
-   - 超支橘 `#b95000`
-4. **大項分類色**：`categoryPalette` 提供 6 色，新建類別自動 hash 分配。
+| 意思 | 字與線條 | 淺色底 | 大色塊 |
+|---|---|---|---|
+| 收入 | `money-income` #0f7a5a | `money-income-container` #d9f5ea | `tone-income-block` #8fe0c2 |
+| 支出、超支 | `money-expense` #c93421 | `money-expense-container` #ffe3dd | `tone-expense-block` #ff9a8a |
+| 剩餘 | `money-remain` #2f55c9 | `money-remain-container` #dfe5f3 | `tone-remain-block` #14213d（上面的字 `tone-remain-on` #ffc933） |
+| 快滿、提醒 | `money-warn` #a85a00 | `money-warn-container` #ffe6c7 | — |
 
-## 四、字型規則
+大項分類的固定顏色（`cat-*`，新建的大項自動分配）：food #d9620b、transport #2f55c9、shop #7b3fc4、home #0f7a5a、health #c92a6b、fun #0b7c8a。
 
-- **正文**：Roboto + Noto Sans TC（思源黑體）
-- **數字**：**一律** Roboto Mono，`tabular-nums` + `tnum` + 千分位
-- **永遠不用** Tahoma / Verdana / Courier New（舊規範淘汰）
+舊的 Material 3 名稱（`primary`、`surface`、`on-surface`、`outline`…）在元件裡大量使用，所以名稱沿用、只換值；新寫的元件優先用骨架的名稱（`page`、`card`、`ink`、`line`、`accent`）。
 
-## 五、形狀與間距
+## 三、字型
 
-- **圓角階層**：`xs 4` / `sm 8` / `md 16` / `lg 28` / `full`
-  - 卡片：`md (16px)`
-  - 按鈕：`full (pill)`
-  - 輸入框：`xs (4px)`
-  - 大型 hero card：`lg (28px)`
-- **間距**：4px 為基礎單位，常用 8 / 12 / 16 / 20 / 24
+- 內文與一般數字：Sora＋Noto Sans TC（`font-sans`；舊的 `font-mono` 也對到同一套，靠 `tabular-nums` 對齊）。
+- 大標與大數字：Archivo 800（`font-num`）。`text-title-lg`、`text-headline-*`、`text-display-sm`、`text-num-*` 會自動套用。
+- 字型檔由 `@fontsource` 套件提供，建置時不連 Google。
 
-## 六、Elevation
+## 四、圓角與陰影
 
-- M3 不大量用陰影，多用 surface tone 區隔。
-- 預設卡片：`outline` 細邊，無陰影
-- Elevated 卡片：`elevation-1`
-- FAB / Modal：`elevation-2 ~ 3`
+- 外層卡片 `rounded-tile` 24px → 卡片裡的方塊 `rounded-inner`（＝`rounded-md`）16px → 按鈕、輸入框、標籤 `rounded-badge`（＝`rounded-xs`、`rounded-sm`）12px。
+- 卡片：`border border-outline bg-surface shadow-card`。
+- 進度條、小圓點、導覽列膠囊才用 `rounded-full`。
 
-## 七、開發規則
+## 五、按鈕
 
-1. 顏色一律使用語意化 tokens，**禁止硬寫 hex**。
-2. 所有金額元素必須加 `.num` class（mono + tabular）。
-3. 純數字輸入框 → 置中對齊。
-4. 文字輸入框 → 左對齊但留 16px padding，文字不貼框。
-5. 大項分類標籤必須有固定且可區分的色系（沿用舊規則）。
-6. Hover / Focus / Active / Disabled 四態必備。
-7. 先局部驗證，再擴散：先做 `/quick-entry` → `/`(Dashboard) → `/budget-usage` → `/budget-allocation`。
-8. 同功能區塊內，按鈕、卡片、輸入框維持同一套視覺語言。
+| 種類 | 寫法 |
+|---|---|
+| 主要 | `btn-pop bg-accent text-accent-on hover:bg-accent-hover`（或 `<Button variant="filled">`） |
+| 次要 | `btn-pop bg-card text-ink hover:bg-neutral-soft active:bg-line`（`variant="outlined"`） |
+| 深色 | `btn-pop-dark bg-ink text-card`（`variant="tonal"`） |
+| 文字 | `text-primary hover:bg-primary/5`（`variant="text"`） |
 
-## 八、禁止事項
+一個畫面只放一顆主要按鈕。
 
-- 禁止使用任何金屬漸層、inset/outset border、emboss text shadow。
-- 禁止用 emoji 取代圖示。
-- 禁止省略 hover / focus 狀態。
-- 禁止硬寫顏色（必須走 token）。
-- 禁止把整站一次改完——一頁一頁驗證。
+## 六、開發規則（沿用）
 
-## 九、目前驗證範圍
+1. 顏色一律用語意化名稱，不在元件裡寫死色碼。
+2. 純數字輸入框置中；文字輸入框靠左並留內距。
+3. 大項分類標籤要有固定、可分辨的顏色。
+4. 滑過、按下、停用、鍵盤焦點四種狀態都要有。
+5. 不用漸層、內陰影、浮雕；不用 emoji 當圖示。
+6. 同一頁裡相同功能的卡片、按鈕、輸入框用同一套外觀。
 
-- 已完成設計稿：Dashboard A / 快速記帳 A / 預算分配 A / 預算使用 A
-- 設計稿檔案：`design/material3/Lite YNAB Material 3.html`
-- 實作優先順序：`/quick-entry` → `/` → `/budget-usage` → `/budget-allocation`
+## 七、變更記錄
 
-## 十、變更記錄
-
-- v2.0 (2026-05) — 全面改為 Material 3 淺色明亮風格
-- v1.0 — Winamp 金屬鍍鉻擬物化（已淘汰，封存）
+- v3.0（2026-12-12）— 套用個人儀表板的骨架，配色 A「海軍藍＋向日葵黃」
+- v2.0（2026-05）— Material 3 淺色明亮（已淘汰）
+- v1.0 — Winamp 金屬鍍鉻擬物化（已淘汰）

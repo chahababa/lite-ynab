@@ -205,7 +205,7 @@ describe("TransactionsPage", () => {
     expect(scope.queryByRole("button", { name: "儲存" })).not.toBeInTheDocument();
   });
 
-  it("scopes an opaque primary hover/active/focus override on the save CTA for WCAG AA contrast", async () => {
+  it("keeps the save CTA on the accent surface with dark text in every state for WCAG AA contrast", async () => {
     render(createElement(TransactionsPage));
 
     await screen.findByText("全部交易");
@@ -213,14 +213,12 @@ describe("TransactionsPage", () => {
 
     const dialog = await screen.findByRole("dialog", { name: "編輯交易" });
     const save = within(dialog).getByRole("button", { name: "儲存更新" });
-    // The shared filled hover (hover:bg-primary/90) dilutes the surface toward
-    // white and computes 3.84:1 for the white label — below WCAG AA 4.5:1.
-    // Scope an opaque primary hover/active/focus surface (bg-primary = 4.5:1)
-    // that reliably overrides the diluted shared hover via !important, since
-    // cn() is a plain join and does not merge conflicting Tailwind utilities.
-    expect(save.className).toContain("hover:!bg-primary");
-    expect(save.className).toContain("active:!bg-primary");
-    expect(save.className).toContain("focus-visible:!bg-primary");
+    // 主要按鈕是黃底（accent）配深藍字（accent-on），滑過只換成深一階的黃（accent-hover），
+    // 不用半透明稀釋，所以每個狀態的對比都維持在 AA 以上。
+    expect(save.className).toContain("bg-accent");
+    expect(save.className).toContain("text-accent-on");
+    expect(save.className).toContain("hover:bg-accent-hover");
+    expect(save.className).not.toMatch(/bg-accent\/\d/);
   });
 
   it("saves every edited field and closes the modal", async () => {

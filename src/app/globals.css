@@ -2,18 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * 外觀：個人儀表板的骨架（design/SKELETON-STYLE.md）＋配色 A「海軍藍＋向日葵黃」。
+ * 顏色的值都在 tailwind.config.ts；這裡只放字型變數與「硬邊立體」按鈕。
+ */
 :root {
   color-scheme: light;
-  --font-roboto: "Roboto Variable";
+  --font-sora: "Sora Variable";
   --font-noto-sans-tc: "Noto Sans TC Variable";
-  --font-roboto-mono: "Roboto Mono Variable";
+  --font-archivo: "Archivo";
 }
 
 body {
   min-height: 100vh;
-  background: #fafbfd;
-  color: #1a1c1e;
-  font-family: var(--font-roboto), var(--font-noto-sans-tc), system-ui, sans-serif;
+  background: theme("colors.page");
+  color: theme("colors.ink.DEFAULT");
+  font-family: theme("fontFamily.sans");
+  line-height: 1.6;
 }
 
 * {
@@ -31,4 +36,50 @@ input,
 select,
 textarea {
   font-size: 16px;
+}
+
+@layer components {
+  /*
+   * 硬邊立體按鈕：深色邊框＋實心底邊，按下去整顆壓平。
+   * btn-pop＝黃色與白底的按鈕；btn-pop-dark＝深藍按鈕（底邊用灰）；btn-pop-sm＝導覽列目前所在頁的小膠囊（不會壓下去）。
+   */
+  .btn-pop {
+    border: 1.5px solid theme("colors.ink.DEFAULT");
+    box-shadow: 0 3px 0 theme("colors.ink.DEFAULT");
+    transition: transform 0.08s, box-shadow 0.08s, background-color 0.15s;
+  }
+  .btn-pop:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 theme("colors.ink.DEFAULT");
+  }
+  .btn-pop:disabled {
+    box-shadow: 0 3px 0 theme("colors.neutral.icon");
+    border-color: theme("colors.neutral.icon");
+  }
+  .btn-pop-dark {
+    box-shadow: 0 3px 0 theme("colors.neutral.icon");
+    transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .btn-pop-dark:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 0 0 theme("colors.neutral.icon");
+  }
+  .btn-pop-sm {
+    border: 1.5px solid theme("colors.ink.DEFAULT");
+    box-shadow: 0 2px 0 theme("colors.ink.DEFAULT");
+  }
+}
+
+/* 大標與大數字一律用粗黑的 Archivo（寫在 utilities 之後，蓋過同一個元素上的 font-mono／font-medium）。 */
+.text-title-lg,
+.text-headline-sm,
+.text-headline-md,
+.text-display-sm,
+.text-num-hero,
+.text-num-display,
+.text-num-title {
+  font-family: theme("fontFamily.num");
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }

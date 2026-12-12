@@ -11,8 +11,8 @@ type Props = HTMLAttributes<HTMLDivElement> & {
 };
 
 const VARIANT_CLASS: Record<CardVariant, string> = {
-  outlined: "bg-surface border border-outline",
-  elevated: "bg-surface shadow-elev-1",
+  outlined: "bg-card border border-line shadow-card",
+  elevated: "bg-card border border-line shadow-card",
   filled: "bg-surface-container",
 };
 
@@ -23,7 +23,7 @@ const VARIANT_CLASS: Record<CardVariant, string> = {
 export function Card({ variant = "outlined", className, ...rest }: Props) {
   return (
     <div
-      className={cn("rounded-md p-5", VARIANT_CLASS[variant], className)}
+      className={cn("rounded-tile p-4 sm:p-5", VARIANT_CLASS[variant], className)}
       {...rest}
     />
   );

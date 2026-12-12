@@ -44,7 +44,7 @@ export function PaymentMethodManager({
             <div className="flex items-center gap-1">
               <button
                 type="button"
-                className="inline-flex h-8 items-center rounded-full px-3 text-body-sm text-primary hover:bg-primary/5 active:bg-primary/10 disabled:opacity-40"
+                className="inline-flex h-8 items-center rounded-badge px-3 text-body-sm text-primary hover:bg-primary/5 active:bg-primary/10 disabled:opacity-40"
                 onClick={() => void renamePaymentMethod(method)}
                 disabled={pendingKey === `payment-rename-${method.id}`}
               >
@@ -52,7 +52,7 @@ export function PaymentMethodManager({
               </button>
               <button
                 type="button"
-                className="inline-flex h-8 items-center rounded-full px-3 text-body-sm text-money-expense hover:bg-money-expense/5 active:bg-money-expense/10 disabled:opacity-40"
+                className="inline-flex h-8 items-center rounded-badge px-3 text-body-sm text-money-expense hover:bg-money-expense/5 active:bg-money-expense/10 disabled:opacity-40"
                 onClick={() => void deletePaymentMethod(method)}
                 disabled={pendingKey === `payment-delete-${method.id}`}
               >
@@ -76,7 +76,7 @@ export function PaymentMethodManager({
           </label>
           <button
             type="button"
-            className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-body-md font-medium text-primary-on transition-colors duration-m3-short hover:bg-primary/90 active:bg-primary/80 disabled:opacity-40"
+            className="inline-flex h-10 items-center justify-center rounded-badge btn-pop bg-accent px-4 text-body-md font-bold text-accent-on transition-colors duration-m3-short hover:bg-accent-hover disabled:opacity-40"
             onClick={() => void addPaymentMethod()}
             disabled={pendingKey === "payment-add"}
           >

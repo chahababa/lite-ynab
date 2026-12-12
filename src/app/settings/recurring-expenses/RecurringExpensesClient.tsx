@@ -32,7 +32,7 @@ const inputClass =
   "h-10 w-full rounded-xs border border-outline-variant bg-surface px-3 text-body-md text-on-surface outline-none focus:border-2 focus:border-primary";
 const numberClass = `${inputClass} text-center font-mono tabular-nums`;
 const smallButtonClass =
-  "h-9 shrink-0 rounded-full px-3 text-label-md transition-colors duration-m3-short disabled:opacity-40";
+  "h-9 shrink-0 rounded-badge px-3 text-label-md transition-colors duration-m3-short disabled:opacity-40";
 
 const money = (amount: number) => `$${amount.toLocaleString("en-US")}`;
 const digits = (value: string) => value.replace(/[^\d]/g, "");
@@ -225,7 +225,7 @@ export function RecurringExpensesClient() {
           </p>
         ) : null}
 
-        <section className="rounded-md border border-outline bg-surface p-4">
+        <section className="rounded-tile shadow-card border border-outline bg-surface p-4">
           <h2 className="text-title-md">目前的固定費用</h2>
           {rules === null ? (
             <p className="mt-2 text-body-sm text-on-surface-variant">載入中...</p>
@@ -320,7 +320,7 @@ export function RecurringExpensesClient() {
           )}
         </section>
 
-        <section className="space-y-3 rounded-md border border-outline bg-surface p-4">
+        <section className="space-y-3 rounded-tile shadow-card border border-outline bg-surface p-4">
           <h2 className="text-title-md">{editingId ? `編輯「${form.name}」` : "新增固定費用"}</h2>
           <label className="block space-y-1">
             <span className="text-label-md text-on-surface-variant">名稱</span>

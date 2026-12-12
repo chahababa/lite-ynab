@@ -17,7 +17,7 @@ import { MonthOverview } from "./components/MonthOverview";
 import { buildMonthView } from "./helpers";
 
 const ICON_BUTTON_CLASS =
-  "flex h-10 w-10 items-center justify-center rounded-full text-on-surface transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10";
+  "flex h-10 w-10 items-center justify-center rounded-badge text-on-surface transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10";
 
 function getErrorMessage(error: unknown) {
   if (error instanceof Error && error.message) return error.message;

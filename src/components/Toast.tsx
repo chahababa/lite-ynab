@@ -18,12 +18,12 @@ export function Toast({ message, tone, action }: ToastProps) {
         role="status"
         aria-live="polite"
         className={cn(
-          "flex items-center rounded-md px-4 py-3 shadow-elev-2 font-sans text-body-md font-medium",
+          "flex items-center rounded-inner border-[1.5px] border-ink px-4 py-3 shadow-[0_3px_0_theme(colors.ink.DEFAULT)] font-sans text-body-md font-medium",
           action ? "justify-between gap-3" : "justify-center",
           tone === "success" &&
-            "border border-money-income/30 bg-money-income-container text-on-surface",
+            "bg-money-income-container text-on-surface",
           tone === "error" && "bg-money-expense-container text-money-expense",
-          tone === "info" && "bg-surface text-on-surface border border-outline",
+          tone === "info" && "bg-surface text-on-surface",
         )}
       >
         <span className="min-w-0">{message}</span>
@@ -31,7 +31,7 @@ export function Toast({ message, tone, action }: ToastProps) {
           <button
             type="button"
             onClick={action.onClick}
-            className="shrink-0 rounded-full px-3 py-1 font-medium underline underline-offset-2 hover:bg-on-surface/5 active:bg-on-surface/10"
+            className="shrink-0 rounded-badge px-3 py-1 font-medium underline underline-offset-2 hover:bg-on-surface/5 active:bg-on-surface/10"
           >
             {action.label}
           </button>

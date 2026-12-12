@@ -48,13 +48,13 @@ export function TextField({
         aria-describedby={helperText ? helperId : undefined}
         aria-invalid={error || undefined}
         className={cn(
-          "h-12 px-4 bg-surface text-on-surface border rounded-xs outline-none",
+          "h-12 px-4 bg-card text-ink border rounded-badge outline-none",
           "transition-colors duration-m3-short ease-m3-standard",
-          "focus:border-primary focus:border-2 focus:px-[15px]",
+          "focus:border-ink focus:border-2 focus:px-[15px]",
           "disabled:cursor-not-allowed disabled:opacity-40",
           error
             ? "border-money-expense"
-            : "border-outline-variant hover:border-on-surface",
+            : "border-line hover:border-ink-faint",
           numeric
             ? "text-center font-mono text-body-lg [font-feature-settings:'tnum'] tabular-nums"
             : "text-body-lg text-left",

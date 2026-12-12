@@ -17,17 +17,17 @@ export function ConfirmDialog({ confirmDialog, setConfirmDialog, submitConfirmDi
         <h2 className="text-title-md text-on-surface">{confirmDialog.title}</h2>
         <div className="mt-2 text-body-md text-on-surface-variant">{confirmDialog.description}</div>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" onClick={() => setConfirmDialog(null)} className="h-10 rounded-full px-4 text-body-md font-medium text-primary hover:bg-primary/5 active:bg-primary/10">
+          <button type="button" onClick={() => setConfirmDialog(null)} className="h-10 rounded-badge px-4 text-body-md font-medium text-primary hover:bg-primary/5 active:bg-primary/10">
             取消
           </button>
           <button
             type="button"
             onClick={() => void submitConfirmDialog()}
             className={cn(
-              "h-10 rounded-full px-5 text-body-md font-medium transition-colors duration-m3-short",
+              "h-10 rounded-badge px-5 text-body-md font-medium transition-colors duration-m3-short",
               confirmDialog.tone === "danger"
                 ? "bg-money-expense text-money-expense-container hover:bg-money-expense/90"
-                : "bg-primary text-primary-on hover:bg-primary/90",
+                : "btn-pop bg-accent text-accent-on hover:bg-accent-hover",
             )}
           >
             {confirmDialog.confirmLabel}

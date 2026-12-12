@@ -32,7 +32,7 @@ export function LastSavedNotice({ lastSaved, reminder, isUndoing, onUndo }: Last
           type="button"
           onClick={() => onUndo()}
           disabled={isUndoing}
-          className="shrink-0 rounded-full px-3 py-1 font-medium underline hover:bg-on-surface/5 active:bg-on-surface/10 disabled:opacity-40 disabled:no-underline"
+          className="shrink-0 rounded-badge px-3 py-1 font-medium underline hover:bg-on-surface/5 active:bg-on-surface/10 disabled:opacity-40 disabled:no-underline"
         >
           {isUndoing ? "復原中..." : "復原"}
         </button>

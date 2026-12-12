@@ -52,7 +52,7 @@ export default function PrivacyPage() {
 
         <div className="mt-6 space-y-4">
           {sections.map((section) => (
-            <section key={section.title} className="rounded-md border border-outline bg-surface p-5 shadow-elev-1">
+            <section key={section.title} className="rounded-tile border border-outline bg-surface p-5 shadow-card">
               <h2 className="text-title-md">{section.title}</h2>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-body-md text-on-surface-variant">
                 {section.items.map((item) => (

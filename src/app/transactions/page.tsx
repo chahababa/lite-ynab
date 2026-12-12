@@ -378,7 +378,7 @@ export default function TransactionsPage() {
           <StateCard title="載入交易失敗" description={loadError} tone="error" actionLabel="重試" onAction={reload} />
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-md border border-outline bg-surface p-4">
+            <div className="rounded-tile shadow-card border border-outline bg-surface p-4">
               <p className="text-label-md text-on-surface-variant">筆數</p>
               <p className="mt-1 font-mono text-num-display font-medium tabular-nums">
                 {filteredTransactions.length}
@@ -396,13 +396,13 @@ export default function TransactionsPage() {
         {!loading && !loadError ? (
           <>
             {/* Filters card */}
-            <div className="rounded-md border border-outline bg-surface p-4">
+            <div className="rounded-tile shadow-card border border-outline bg-surface p-4">
               <div className="mb-3 flex items-center justify-between">
                 <h2 className="text-title-md">篩選條件</h2>
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="inline-flex h-8 items-center gap-1 rounded-full px-3 text-body-sm text-primary hover:bg-primary/5 active:bg-primary/10"
+                  className="inline-flex h-8 items-center gap-1 rounded-badge px-3 text-body-sm text-primary hover:bg-primary/5 active:bg-primary/10"
                 >
                   <X className="h-4 w-4" />
                   清除
@@ -543,7 +543,7 @@ export default function TransactionsPage() {
                 <button
                   type="button"
                   onClick={exportCsv}
-                  className="inline-flex h-9 items-center gap-2 rounded-full border border-outline-variant bg-transparent px-4 text-body-sm text-primary transition-colors duration-m3-short hover:bg-primary/5 active:bg-primary/10"
+                  className="inline-flex h-9 items-center gap-2 rounded-badge btn-pop bg-card px-4 text-body-sm text-ink transition-colors duration-m3-short hover:bg-neutral-soft active:bg-line"
                 >
                   <Download className="h-4 w-4" />
                   匯出 CSV

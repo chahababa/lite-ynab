@@ -24,7 +24,7 @@ export function EntryFieldChip({
       disabled={disabled}
       aria-label={ariaLabel ?? label}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-3 py-1 font-sans text-body-sm text-on-surface transition-colors duration-m3-short ease-m3-standard",
+        "inline-flex items-center gap-1 rounded-badge border border-outline-variant bg-surface px-3 py-1 font-sans text-body-sm text-on-surface transition-colors duration-m3-short ease-m3-standard",
         "hover:bg-on-surface/5 active:bg-on-surface/10",
         "disabled:cursor-not-allowed disabled:bg-surface-container disabled:text-on-surface-variant disabled:opacity-60",
         className,

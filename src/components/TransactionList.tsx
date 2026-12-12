@@ -236,7 +236,7 @@ export function TransactionList({
             >
               <div
                 className={cn(
-                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-badge",
                   `${CAT_BG_CLASS[style.color]}/15`,
                   CAT_TEXT_CLASS[style.color],
                 )}
@@ -258,7 +258,7 @@ export function TransactionList({
                   onClick={() => openEditor(item.id)}
                   disabled={isPending}
                   aria-label="編輯交易"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/5 active:bg-on-surface/10 disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-badge text-on-surface-variant hover:bg-on-surface/5 active:bg-on-surface/10 disabled:opacity-40"
                 >
                   <Pencil className="h-4 w-4" />
                 </button>
@@ -267,7 +267,7 @@ export function TransactionList({
                   onClick={() => setConfirmDeleteId(item.id)}
                   disabled={isPending}
                   aria-label="刪除交易"
-                  className="flex h-8 w-8 items-center justify-center rounded-full text-money-expense hover:bg-money-expense/5 active:bg-money-expense/10 disabled:opacity-40"
+                  className="flex h-8 w-8 items-center justify-center rounded-badge text-money-expense hover:bg-money-expense/5 active:bg-money-expense/10 disabled:opacity-40"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
@@ -303,7 +303,7 @@ export function TransactionList({
                 onClick={closeEditor}
                 disabled={isEditingPending}
                 aria-label="關閉編輯交易視窗"
-                className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface hover:bg-on-surface/5 disabled:opacity-40"
+                className="flex h-8 w-8 items-center justify-center rounded-badge text-on-surface hover:bg-on-surface/5 disabled:opacity-40"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -419,12 +419,7 @@ export function TransactionList({
                 variant="filled"
                 onClick={() => void handleSave()}
                 disabled={isEditingPending}
-                // Shared filled hover (bg-primary/90) dilutes toward white to
-                // 3.84:1 for the white label; keep the hover/active/focus
-                // surface at opaque primary (4.5:1) so this modal CTA meets
-                // WCAG AA. !important is required because cn() does not merge
-                // the conflicting shared hover utility.
-                className="min-h-11 hover:!bg-primary active:!bg-primary focus-visible:!bg-primary"
+                className="min-h-11"
               >
                 {isEditingPending ? "儲存中…" : "儲存更新"}
               </M3Button>
@@ -473,7 +468,7 @@ export function TransactionList({
                 type="button"
                 onClick={() => void handleDelete()}
                 disabled={isDeletePending}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-money-expense px-6 font-sans text-body-md font-medium text-white transition-colors duration-m3-short hover:bg-money-expense/90 active:bg-money-expense/80 disabled:opacity-40"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-badge bg-money-expense px-6 font-sans text-body-md font-medium text-white transition-colors duration-m3-short hover:bg-money-expense/90 active:bg-money-expense/80 disabled:opacity-40"
               >
                 {isDeletePending ? "刪除中" : "確定刪除"}
               </button>

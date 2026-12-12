@@ -135,7 +135,7 @@ export function AutoRulesClient() {
           </p>
         ) : null}
 
-        <section className="rounded-md border border-outline bg-surface p-4">
+        <section className="rounded-tile shadow-card border border-outline bg-surface p-4">
           <h2 className="text-title-md">目前的規則</h2>
           {rules === null ? (
             <p className="mt-2 text-body-sm text-on-surface-variant">載入中...</p>
@@ -162,7 +162,7 @@ export function AutoRulesClient() {
                         rule.enabled ? `已停用「${rule.pattern}」，之後會回到待確認。` : `已啟用「${rule.pattern}」。`,
                       )
                     }
-                    className="h-9 shrink-0 rounded-full border border-outline-variant px-3 text-label-md text-primary transition-colors duration-m3-short hover:bg-primary/5 active:bg-primary/10 disabled:opacity-40"
+                    className="h-9 shrink-0 rounded-badge btn-pop bg-card px-3 text-label-md text-ink transition-colors duration-m3-short hover:bg-neutral-soft active:bg-line disabled:opacity-40"
                   >
                     {rule.enabled ? "停用" : "啟用"}
                   </button>
@@ -176,7 +176,7 @@ export function AutoRulesClient() {
                         `已刪除規則「${rule.pattern}」。`,
                       )
                     }
-                    className="h-9 shrink-0 rounded-full px-3 text-label-md text-money-expense transition-colors duration-m3-short hover:bg-money-expense/5 active:bg-money-expense/10 disabled:opacity-40"
+                    className="h-9 shrink-0 rounded-badge px-3 text-label-md text-money-expense transition-colors duration-m3-short hover:bg-money-expense/5 active:bg-money-expense/10 disabled:opacity-40"
                   >
                     刪除
                   </button>
@@ -186,7 +186,7 @@ export function AutoRulesClient() {
           )}
         </section>
 
-        <section className="space-y-3 rounded-md border border-outline bg-surface p-4">
+        <section className="space-y-3 rounded-tile shadow-card border border-outline bg-surface p-4">
           <h2 className="text-title-md">新增規則</h2>
           <label className="block space-y-1">
             <span className="text-label-md text-on-surface-variant">商店名稱包含</span>

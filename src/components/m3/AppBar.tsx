@@ -28,14 +28,14 @@ export function AppBar({
   return (
     <header
       className={cn(
-        "flex items-center h-16 px-4 bg-surface text-on-surface",
+        "flex items-center h-16 px-4 bg-transparent text-ink",
         className,
       )}
     >
       <div className="flex items-center min-w-[40px]">{leading}</div>
       <div
         className={cn(
-          "flex-1 text-title-md text-on-surface",
+          "flex-1 font-num text-title-lg text-ink",
           centered ? "text-center" : "text-left pl-2",
         )}
       >

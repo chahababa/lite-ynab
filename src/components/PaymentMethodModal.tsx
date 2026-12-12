@@ -43,7 +43,7 @@ export function PaymentMethodModal({
             type="button"
             onClick={onClose}
             aria-label="關閉"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
+            className="flex h-8 w-8 items-center justify-center rounded-badge text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
           >
             <X className="h-4 w-4" />
           </button>

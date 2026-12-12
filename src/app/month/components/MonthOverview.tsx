@@ -48,7 +48,7 @@ export function MonthOverview({ view }: { view: MonthView }) {
   return (
     <>
       {/* 總覽：一個大數字回答「這個月還能花多少」 */}
-      <section className="rounded-md border border-outline bg-surface p-5">
+      <section className="rounded-tile shadow-card border border-outline bg-surface p-5">
         <p className="text-label-md text-on-surface-variant">{isOver ? "已經超支" : "還能花"}</p>
         <div className="mt-1">
           <MoneyText
@@ -82,7 +82,7 @@ export function MonthOverview({ view }: { view: MonthView }) {
           <h2 className="text-title-sm">各分類</h2>
           <Link
             href="/budget-allocation"
-            className="rounded-full px-3 py-1.5 text-label-md text-primary transition-colors duration-m3-short hover:bg-primary/10 active:bg-primary/15"
+            className="rounded-badge px-3 py-1.5 text-label-md text-primary transition-colors duration-m3-short hover:bg-primary/10 active:bg-primary/15"
           >
             調整預算
           </Link>

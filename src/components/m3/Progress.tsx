@@ -37,7 +37,7 @@ export function Progress({
       aria-valuemax={max}
       aria-label={ariaLabel}
       className={cn(
-        "relative h-2 bg-surface-container-high rounded-full overflow-hidden",
+        "relative h-1.5 bg-neutral-soft rounded-full overflow-hidden",
         className,
       )}
     >

@@ -5,12 +5,12 @@ lite-ynab：輕量化記帳系統。
 技術棧：Next.js + TypeScript + Tailwind CSS + Supabase。
 
 ## 目前 UI 風格
-- 採用 `design/` 內定義的 Material 3 Light & Bright 視覺方向（淺色明亮、tonal surfaces、語意化金錢顏色）。
-- 先前 Winamp 金屬鍍鉻擬物化規範已由 `design/DESIGN-SPEC.md` v2.0 淘汰與封存；新 UI 不使用金屬漸層、emboss/inset/outset 效果。
+- 採用個人儀表板的版面骨架（`design/SKELETON-STYLE.md`）＋配色 A「海軍藍＋向日葵黃」（Matt 2026-12-12 選定）：暖米色底、白卡片大圓角、硬邊立體按鈕、粗黑大數字。
+- 先前的 Material 3 Light & Bright 與更早的 Winamp 金屬規範都已淘汰；新 UI 不使用漸層、emboss/inset/outset 效果。
 - 所有 UI 修改前，優先參考：
-  - `design/DESIGN-SPEC.md`
-  - `design/components.md`
-  - `design/design-tokens.json`
+  - `design/DESIGN-SPEC.md`（配色與規則）
+  - `design/SKELETON-STYLE.md`（版面骨架）
+  - `tailwind.config.ts`（顏色、圓角、字型的實際值）
 
 ## 專案結構
 - `src/`：主要前端與應用程式碼

@@ -87,7 +87,7 @@ export default function LoginPage() {
           {/* Body */}
           <div className="p-6">
             {/* Mode segments */}
-            <div className="mb-5 flex rounded-full bg-surface-container p-[3px]">
+            <div className="mb-5 flex rounded-inner bg-surface-container p-[3px]">
               {(["login", "signup"] as const).map((m) => {
                 const active = mode === m;
                 return (
@@ -96,7 +96,7 @@ export default function LoginPage() {
                     type="button"
                     onClick={() => setMode(m)}
                     className={cn(
-                      "flex-1 h-9 rounded-full text-body-md font-medium transition-colors duration-m3-short",
+                      "flex-1 h-9 rounded-badge text-body-md font-medium transition-colors duration-m3-short",
                       active
                         ? "bg-surface text-on-surface shadow-elev-1"
                         : "bg-transparent text-on-surface-variant",

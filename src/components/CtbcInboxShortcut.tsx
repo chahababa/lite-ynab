@@ -33,7 +33,7 @@ export function CtbcAutoImportedNotice({ imported }: { imported: CtbcAutoImporte
   return (
     <Link
       href="/settings/email-import"
-      className="flex items-center gap-3 rounded-md border border-outline bg-surface px-4 py-2.5 transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10"
+      className="flex items-center gap-3 rounded-tile shadow-card border border-outline bg-surface px-4 py-2.5 transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10"
     >
       <CreditCard className="h-5 w-5 shrink-0 text-primary" />
       <span className="min-w-0 flex-1">
@@ -75,7 +75,7 @@ export function CtbcInboxCard({
     return (
       <Link
         href="/settings/email-import"
-        className="flex items-center gap-3 rounded-md border border-outline bg-surface px-4 py-3 transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10"
+        className="flex items-center gap-3 rounded-tile shadow-card border border-outline bg-surface px-4 py-3 transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10"
       >
         <CreditCard className="h-5 w-5 shrink-0 text-on-surface-variant" />
         <span className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ export function CtbcInboxCard({
           確認後才會記進帳裡
         </span>
       </span>
-      <span className="shrink-0 rounded-full bg-money-warn px-3 py-1.5 text-label-md text-primary-on">
+      <span className="shrink-0 rounded-badge bg-money-warn px-3 py-1.5 text-label-md text-primary-on">
         去確認
       </span>
     </Link>

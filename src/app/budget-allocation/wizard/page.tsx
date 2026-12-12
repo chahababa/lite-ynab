@@ -212,7 +212,7 @@ export default function BudgetAllocationWizardPage() {
           <Link
             href="/budget-allocation"
             aria-label="離開引導模式"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
+            className="flex h-10 w-10 items-center justify-center rounded-badge text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
@@ -269,7 +269,7 @@ export default function BudgetAllocationWizardPage() {
 
             {/* Step 0：收入確認 */}
             {step === 0 ? (
-              <section className="rounded-md border border-outline bg-surface p-5">
+              <section className="rounded-tile shadow-card border border-outline bg-surface p-5">
                 <h2 className="text-title-md">先確認本月收入</h2>
                 <p className="mt-1 text-body-sm text-on-surface-variant">
                   已自動帶入最近一次填寫的收入，若這個月不同可直接修改。
@@ -286,7 +286,7 @@ export default function BudgetAllocationWizardPage() {
 
             {/* Step 1..N：逐大項分配 */}
             {currentGroup ? (
-              <section className="rounded-md border border-outline bg-surface p-4">
+              <section className="rounded-tile shadow-card border border-outline bg-surface p-4">
                 <div className="mb-3 flex items-baseline justify-between">
                   <h2 className="text-title-md">{currentGroup.groupName}</h2>
                   <p className="text-label-md text-on-surface-variant">
@@ -339,7 +339,7 @@ export default function BudgetAllocationWizardPage() {
                               type="button"
                               onClick={() => setDraft(row.budgetId, String(suggestion.suggested))}
                               className={cn(
-                                "rounded-full border px-3 py-1 text-label-md transition-colors duration-m3-short",
+                                "rounded-badge border px-3 py-1 text-label-md transition-colors duration-m3-short",
                                 Number(value || 0) === suggestion.suggested
                                   ? "border-primary bg-primary-container text-primary-on-container"
                                   : "border-primary/60 text-primary hover:bg-primary/5 active:bg-primary/10",
@@ -353,7 +353,7 @@ export default function BudgetAllocationWizardPage() {
                               type="button"
                               onClick={() => setDraft(row.budgetId, String(previous.allocated))}
                               className={cn(
-                                "rounded-full border px-3 py-1 text-label-md transition-colors duration-m3-short",
+                                "rounded-badge border px-3 py-1 text-label-md transition-colors duration-m3-short",
                                 Number(value || 0) === previous.allocated
                                   ? "border-primary bg-primary-container text-primary-on-container"
                                   : "border-outline text-on-surface-variant hover:bg-on-surface/5",
@@ -367,7 +367,7 @@ export default function BudgetAllocationWizardPage() {
                               type="button"
                               onClick={() => setDraft(row.budgetId, String(row.autoAmount))}
                               className={cn(
-                                "rounded-full border px-3 py-1 text-label-md transition-colors duration-m3-short",
+                                "rounded-badge border px-3 py-1 text-label-md transition-colors duration-m3-short",
                                 Number(value || 0) === row.autoAmount
                                   ? "border-primary bg-primary-container text-primary-on-container"
                                   : "border-outline text-on-surface-variant hover:bg-on-surface/5",
@@ -380,7 +380,7 @@ export default function BudgetAllocationWizardPage() {
                             <button
                               type="button"
                               onClick={() => setDraft(row.budgetId, "0")}
-                              className="rounded-full border border-outline px-3 py-1 text-label-md text-on-surface-variant transition-colors duration-m3-short hover:bg-on-surface/5"
+                              className="rounded-badge border border-outline px-3 py-1 text-label-md text-on-surface-variant transition-colors duration-m3-short hover:bg-on-surface/5"
                             >
                               歸零
                             </button>
@@ -395,7 +395,7 @@ export default function BudgetAllocationWizardPage() {
 
             {/* 總結頁 */}
             {step === summaryStep ? (
-              <section className="rounded-md border border-outline bg-surface p-5">
+              <section className="rounded-tile shadow-card border border-outline bg-surface p-5">
                 <div className="flex items-center gap-2">
                   <PartyPopper className="h-5 w-5 text-primary" />
                   <h2 className="text-title-md">本月分配完成</h2>

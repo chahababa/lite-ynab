@@ -18,12 +18,12 @@ export function PlanningShortcutsCard({
   suggestionCount,
 }: PlanningShortcutsCardProps) {
   return (
-    <section className="rounded-md border border-outline bg-surface p-4">
+    <section className="rounded-tile shadow-card border border-outline bg-surface p-4">
       <h2 className="mb-3 text-title-md">月初規劃捷徑</h2>
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
-          className="inline-flex h-10 items-center justify-center rounded-full border border-outline-variant bg-transparent px-4 text-body-md font-medium text-primary transition-colors duration-m3-short hover:bg-primary/5 active:bg-primary/10 disabled:opacity-40"
+          className="inline-flex h-10 items-center justify-center rounded-badge btn-pop bg-card px-4 text-body-md font-bold text-ink transition-colors duration-m3-short hover:bg-neutral-soft active:bg-line disabled:opacity-40"
           onClick={() => void copyPreviousMonthBudgets()}
           disabled={pendingKey === "copy"}
         >
@@ -31,7 +31,7 @@ export function PlanningShortcutsCard({
         </button>
         <button
           type="button"
-          className="inline-flex h-10 items-center justify-center rounded-full bg-primary px-4 text-body-md font-medium text-primary-on transition-colors duration-m3-short hover:bg-primary/90 active:bg-primary/80 disabled:opacity-40"
+          className="inline-flex h-10 items-center justify-center rounded-badge btn-pop bg-accent px-4 text-body-md font-bold text-accent-on transition-colors duration-m3-short hover:bg-accent-hover disabled:opacity-40"
           onClick={() => void applyAutoBudgets()}
           disabled={pendingKey === "auto-all"}
         >
@@ -39,7 +39,7 @@ export function PlanningShortcutsCard({
         </button>
         <button
           type="button"
-          className="col-span-2 inline-flex h-10 items-center justify-center rounded-full border border-outline-variant bg-transparent px-4 text-body-md font-medium text-primary transition-colors duration-m3-short hover:bg-primary/5 active:bg-primary/10 disabled:opacity-40"
+          className="col-span-2 inline-flex h-10 items-center justify-center rounded-badge btn-pop bg-card px-4 text-body-md font-bold text-ink transition-colors duration-m3-short hover:bg-neutral-soft active:bg-line disabled:opacity-40"
           onClick={() => void applySuggestedBudgets()}
           disabled={pendingKey === "suggest-all" || suggestionCount === 0}
         >

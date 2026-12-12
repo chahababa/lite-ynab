@@ -29,10 +29,10 @@ export function Chip({
       className={cn(
         "inline-flex items-center gap-2 h-8 px-3 rounded-sm border text-body-sm font-medium",
         "transition-colors duration-m3-short ease-m3-standard",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        "outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink",
         "disabled:cursor-not-allowed disabled:opacity-40",
         selected
-          ? "bg-secondary-container text-secondary-on-container border-transparent"
+          ? "bg-ink text-card border-ink"
           : "bg-transparent text-on-surface border-outline-variant hover:bg-on-surface/5 active:bg-on-surface/10",
         className,
       )}

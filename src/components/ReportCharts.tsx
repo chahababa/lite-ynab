@@ -69,7 +69,7 @@ export function ReportCharts({ data, monthId, currentMonthId }: { data: ReportDa
   let offset = 0;
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <section aria-labelledby="report-comparison-title" className="min-w-0 rounded-md border border-outline bg-surface p-5 lg:col-span-2">
+      <section aria-labelledby="report-comparison-title" className="min-w-0 rounded-tile shadow-card border border-outline bg-surface p-5 lg:col-span-2">
         <div className="grid gap-5 md:grid-cols-2 md:items-center">
           <div>
             <h2 id="report-comparison-title" className="text-title-md">與前月比較</h2>
@@ -89,7 +89,7 @@ export function ReportCharts({ data, monthId, currentMonthId }: { data: ReportDa
         </div>
       </section>
 
-      <figure className="min-w-0 rounded-md border border-outline bg-surface p-5">
+      <figure className="min-w-0 rounded-tile shadow-card border border-outline bg-surface p-5">
         <figcaption className="text-title-md">支出分布</figcaption>
         <p className="mt-1 text-body-sm text-on-surface-variant">依大項分類，看錢主要花在哪裡。點大項看底下的小項。</p>
         {total === 0 ? <p className="flex min-h-60 items-center justify-center text-body-md text-on-surface-variant">這個月還沒有支出紀錄</p> : (
@@ -142,7 +142,7 @@ export function ReportCharts({ data, monthId, currentMonthId }: { data: ReportDa
         ) : null}
       </figure>
 
-      <figure className="min-w-0 rounded-md border border-outline bg-surface p-5">
+      <figure className="min-w-0 rounded-tile shadow-card border border-outline bg-surface p-5">
         <figcaption className="text-title-md">近六個月支出趨勢</figcaption>
         <p className="mt-1 text-body-sm text-on-surface-variant">金額：新臺幣 · 截至所選月份 · 無紀錄月份以 0 顯示{isCurrentMonth ? " · 本月尚未結束" : ""}</p>
         <div className="mt-6 grid grid-cols-6 items-end gap-1.5 sm:gap-3" role="list" aria-label="每月支出">

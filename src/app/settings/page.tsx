@@ -102,7 +102,7 @@ export default function SettingsPage() {
           <Link
             href="/quick-entry"
             aria-label="返回記一筆"
-            className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
+            className="flex h-10 w-10 items-center justify-center rounded-badge text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
           >
             <ArrowLeft className="h-5 w-5" />
           </Link>
@@ -123,7 +123,7 @@ export default function SettingsPage() {
         ) : (
           <>
             {/* Account card */}
-            <div className="rounded-md border border-outline bg-surface p-4">
+            <div className="rounded-tile shadow-card border border-outline bg-surface p-4">
               <p className="text-label-md text-on-surface-variant">帳號</p>
               <div className="mt-1 flex items-center justify-between gap-3">
                 <p className="min-w-0 truncate text-body-md text-on-surface">{email || "—"}</p>
@@ -135,7 +135,7 @@ export default function SettingsPage() {
                       router.refresh();
                     });
                   }}
-                  className="flex shrink-0 items-center gap-1.5 rounded-full border border-outline px-3 py-1.5 text-body-sm text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
+                  className="flex shrink-0 items-center gap-1.5 rounded-badge border border-outline px-3 py-1.5 text-body-sm text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
                 >
                   <LogOut className="h-4 w-4" />
                   登出
@@ -147,25 +147,25 @@ export default function SettingsPage() {
             <section>
               <h2 className="mb-3 text-title-md">系統概覽</h2>
               <div className="grid grid-cols-2 gap-2">
-                <div className="rounded-md border border-outline bg-surface p-4">
+                <div className="rounded-tile shadow-card border border-outline bg-surface p-4">
                   <p className="text-label-md text-on-surface-variant">大項分類</p>
                   <p className="mt-1 font-mono text-num-display font-medium tabular-nums">
                     {overview.groupCount}
                   </p>
                 </div>
-                <div className="rounded-md border border-outline bg-surface p-4">
+                <div className="rounded-tile shadow-card border border-outline bg-surface p-4">
                   <p className="text-label-md text-on-surface-variant">小項分類</p>
                   <p className="mt-1 font-mono text-num-display font-medium tabular-nums">
                     {overview.categoryCount}
                   </p>
                 </div>
-                <div className="rounded-md border border-outline bg-surface p-4">
+                <div className="rounded-tile shadow-card border border-outline bg-surface p-4">
                   <p className="text-label-md text-on-surface-variant">快速記帳</p>
                   <p className="mt-1 font-mono text-num-display font-medium tabular-nums">
                     {overview.quickCategoryCount}
                   </p>
                 </div>
-                <div className="rounded-md border border-outline bg-surface p-4">
+                <div className="rounded-tile shadow-card border border-outline bg-surface p-4">
                   <p className="text-label-md text-on-surface-variant">支付方式</p>
                   <p className="mt-1 font-mono text-num-display font-medium tabular-nums">
                     {overview.paymentMethodCount}
@@ -186,7 +186,7 @@ export default function SettingsPage() {
                       href={s.href}
                       className={`flex items-center gap-3 px-5 py-4 text-on-surface transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10 ${i > 0 ? "border-t border-outline" : ""}`}
                     >
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-container text-primary-on-container">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-badge bg-primary-container text-primary-on-container">
                         <Icon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0 flex-1">

@@ -57,18 +57,18 @@ export function BudgetGroupSection({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
+            className="flex h-8 w-8 items-center justify-center rounded-badge text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
             aria-label={`${group.groupName} ${collapsedGroups[group.groupId] ? "展開" : "收合"}`}
             onClick={() => toggleGroup(group.groupId)}
           >
             {collapsedGroups[group.groupId] ? <ChevronRight className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
           <span className="text-title-sm">{group.groupName}</span>
-          <span className="rounded-full bg-secondary-container px-2 py-0.5 text-label-sm text-secondary-on-container">
+          <span className="rounded-badge bg-secondary-container px-2 py-0.5 text-label-sm text-secondary-on-container">
             {group.rows.length}
           </span>
           {group.excludedFromStats ? (
-            <span className="rounded-full bg-surface-container px-2 py-0.5 text-label-sm text-on-surface-variant">
+            <span className="rounded-badge bg-surface-container px-2 py-0.5 text-label-sm text-on-surface-variant">
               不算進個人統計
             </span>
           ) : null}
@@ -106,7 +106,7 @@ export function BudgetGroupSection({
               >
                 {rareOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 <span className="font-medium">很少用</span>
-                <span className="rounded-full bg-surface-container-low px-2 py-0.5 text-label-sm">{rareRows.length}</span>
+                <span className="rounded-badge bg-surface-container-low px-2 py-0.5 text-label-sm">{rareRows.length}</span>
                 <span className="text-label-sm">半年沒有記帳的項目</span>
                 {rareAllocated > 0 ? (
                   <span className="ml-auto font-mono text-label-sm tabular-nums">
@@ -123,7 +123,7 @@ export function BudgetGroupSection({
             onClick={() => groupMenu.addCategoryToGroup(group)}
             disabled={pendingKey === `add-${group.groupId}`}
             aria-label={`在 ${group.groupName} 新增小項`}
-            className="mt-3 flex h-10 items-center gap-1.5 rounded-full px-3 text-body-sm font-medium text-primary transition-colors duration-m3-short hover:bg-primary/5 active:bg-primary/10 disabled:opacity-40"
+            className="mt-3 flex h-10 items-center gap-1.5 rounded-badge px-3 text-body-sm font-medium text-primary transition-colors duration-m3-short hover:bg-primary/5 active:bg-primary/10 disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
             {pendingKey === `add-${group.groupId}` ? "新增中" : "新增小項"}

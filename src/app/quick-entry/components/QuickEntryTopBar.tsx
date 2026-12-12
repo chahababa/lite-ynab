@@ -36,7 +36,7 @@ export function QuickEntryTopBar({ monthSummary }: QuickEntryTopBarProps) {
       <Link
         href="/settings"
         aria-label="設定"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-badge text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
       >
         <SettingsIcon className="h-5 w-5" />
       </Link>

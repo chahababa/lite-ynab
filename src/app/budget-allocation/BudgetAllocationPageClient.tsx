@@ -154,7 +154,7 @@ export default function BudgetAllocationCompactPage() {
               一次一組引導你分完，照上月一鍵帶入，待分配歸零就完成
             </p>
           </div>
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-on-container text-primary-container">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-badge bg-primary-on-container text-primary-container">
             <ArrowRight className="h-5 w-5" />
           </span>
         </Link>

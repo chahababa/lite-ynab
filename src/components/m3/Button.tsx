@@ -13,18 +13,18 @@ type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 h-10 rounded-full font-sans text-body-md font-medium " +
+  "inline-flex items-center justify-center gap-2 h-10 rounded-badge font-sans text-body-md font-bold " +
   "transition-colors duration-m3-short ease-m3-standard " +
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 " +
+  "outline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink " +
   "disabled:cursor-not-allowed disabled:opacity-40";
 
 const VARIANT_CLASS: Record<ButtonVariant, string> = {
   filled:
-    "bg-primary text-primary-on hover:bg-primary/90 active:bg-primary/80 px-6",
+    "btn-pop bg-accent text-accent-on hover:bg-accent-hover px-6",
   tonal:
-    "bg-primary-container text-primary-on-container hover:bg-primary-container/80 active:bg-primary-container/70 px-6",
+    "btn-pop-dark bg-ink text-card hover:bg-ink/90 px-5",
   outlined:
-    "bg-transparent text-primary border border-outline-variant hover:bg-primary/5 active:bg-primary/10 px-6",
+    "btn-pop bg-card text-ink hover:bg-neutral-soft active:bg-line px-5",
   text: "bg-transparent text-primary hover:bg-primary/5 active:bg-primary/10 px-3",
 };
 

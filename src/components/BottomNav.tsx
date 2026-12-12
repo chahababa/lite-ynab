@@ -42,7 +42,7 @@ export function BottomNavView({ pathname, pendingCount }: { pathname: string; pe
   return (
     <nav
       aria-label="主要導覽"
-      className="fixed inset-x-0 bottom-0 z-[999] border-t border-outline-variant bg-surface pb-[env(safe-area-inset-bottom)] shadow-elev-2"
+      className="fixed inset-x-0 bottom-0 z-[999] border-t border-line bg-card pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto grid h-16 w-full max-w-md grid-cols-5">
         {items.map((item) => {
@@ -58,8 +58,8 @@ export function BottomNavView({ pathname, pendingCount }: { pathname: string; pe
                 aria-label={item.label}
                 className="flex items-center justify-center"
               >
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-on shadow-elev-2 transition-colors duration-m3-short hover:bg-primary/90 active:bg-primary/80">
-                  <Icon className="h-6 w-6" />
+                <span className="btn-pop flex h-12 w-12 items-center justify-center rounded-inner bg-accent text-accent-on hover:bg-accent-hover">
+                  <Icon className="h-6 w-6" strokeWidth={2.25} />
                 </span>
               </Link>
             );
@@ -75,24 +75,24 @@ export function BottomNavView({ pathname, pendingCount }: { pathname: string; pe
               aria-current={isActive ? "page" : undefined}
               aria-label={badge ? `${item.label}（有 ${badge} 筆刷卡等你確認）` : undefined}
               className={cn(
-                "flex flex-col items-center justify-center gap-1",
-                isActive ? "text-primary" : "text-on-surface-variant hover:text-on-surface",
+                "flex flex-col items-center justify-center gap-1.5",
+                isActive ? "font-bold text-ink" : "text-ink-soft hover:text-ink",
               )}
             >
               <span
                 className={cn(
-                  "relative flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-m3-short",
-                  isActive && "bg-primary-container",
+                  "relative flex h-7 w-11 items-center justify-center rounded-full transition-colors duration-m3-short",
+                  isActive && "btn-pop-sm bg-accent text-accent-on",
                 )}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-5 w-5" strokeWidth={1.75} />
                 {badge ? (
                   <span className="absolute -top-1 right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-money-expense px-1 font-mono text-[11px] font-medium leading-none tabular-nums text-primary-on">
                     {badge > 99 ? "99+" : badge}
                   </span>
                 ) : null}
               </span>
-              <span className="text-[11px] font-medium leading-none">{item.label}</span>
+              <span className="text-[11px] leading-none">{item.label}</span>
             </Link>
           );
         })}

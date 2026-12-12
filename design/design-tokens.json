@@ -1,5 +1,6 @@
 {
   "$schema": "Lite YNAB Material 3 Design Tokens",
+  "deprecated": "v2.0（Material 3）的舊值，僅供對照。現行的值在 tailwind.config.ts，說明在 design/DESIGN-SPEC.md v3.0。",
   "version": "2.0.0",
   "style": "Material 3 (Material You) — Light & Bright",
 

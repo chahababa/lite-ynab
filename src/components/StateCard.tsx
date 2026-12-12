@@ -33,14 +33,14 @@ export function StateCard({
   return (
     <div
       className={cn(
-        "rounded-md border bg-surface p-4",
-        tone === "error" ? "border-money-expense" : "border-outline",
+        "rounded-tile border bg-card p-4 shadow-card",
+        tone === "error" ? "border-money-expense" : "border-line",
       )}
     >
       <div className="flex items-start gap-3">
         <div
           className={cn(
-            "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-badge",
             tone === "error"
               ? "bg-money-expense-container text-money-expense"
               : "bg-primary-container text-primary-on-container",
@@ -56,10 +56,10 @@ export function StateCard({
               type="button"
               onClick={onAction}
               className={cn(
-                "mt-3 inline-flex h-9 items-center gap-2 rounded-full border px-4 text-body-sm font-medium transition-colors duration-m3-short",
+                "btn-pop mt-3 inline-flex h-9 items-center gap-2 rounded-badge bg-card px-4 text-body-sm font-bold transition-colors duration-m3-short",
                 tone === "error"
-                  ? "border-money-expense text-money-expense hover:bg-money-expense/5 active:bg-money-expense/10"
-                  : "border-outline-variant text-primary hover:bg-primary/5 active:bg-primary/10",
+                  ? "text-money-expense hover:bg-money-expense-container"
+                  : "text-ink hover:bg-neutral-soft active:bg-line",
               )}
             >
               <RefreshCw className="h-4 w-4" />

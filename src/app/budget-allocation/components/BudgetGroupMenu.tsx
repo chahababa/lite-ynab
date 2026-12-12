@@ -24,7 +24,7 @@ export function BudgetGroupMenu({
     <div className="relative">
       <button
         type="button"
-        className="flex h-9 w-9 items-center justify-center rounded-full text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
+        className="flex h-9 w-9 items-center justify-center rounded-badge text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
         aria-label={`${group.groupName} 設定`}
         onClick={() => setOpenGroupMenuId((current) => (current === group.groupId ? null : group.groupId))}
       >

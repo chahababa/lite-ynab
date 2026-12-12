@@ -237,7 +237,7 @@ export default function YnabImportPage() {
           <div className="border-b border-outline flex items-center justify-between gap-3 px-4 py-3">
             <Link
               href="/settings"
-              className="flex h-10 w-10 items-center justify-center rounded-full text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
+              className="flex h-10 w-10 items-center justify-center rounded-badge text-on-surface hover:bg-on-surface/5 active:bg-on-surface/10"
               aria-label="返回設定"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -266,7 +266,7 @@ export default function YnabImportPage() {
                   缺少的大項分類、小項分類與支付方式。為了安全起見，它會先顯示預覽，再由你按下正式匯入。
                 </p>
               </div>
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-container text-primary-on-container">
+              <div className="flex h-11 w-11 items-center justify-center rounded-badge bg-primary-container text-primary-on-container">
                 <DatabaseZap className="h-5 w-5" />
               </div>
             </div>
@@ -295,7 +295,7 @@ export default function YnabImportPage() {
                 type="button"
                 onClick={() => void handleLoadPlans()}
                 disabled={isLoadingPlans || isLoadingPreview || isImporting}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-outline-variant bg-transparent px-6 text-body-md font-medium text-primary transition-colors duration-m3-short hover:bg-primary/5 active:bg-primary/10 disabled:opacity-40"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-badge btn-pop bg-card px-6 text-body-md font-bold text-ink transition-colors duration-m3-short hover:bg-neutral-soft active:bg-line disabled:opacity-40"
               >
                 {isLoadingPlans ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CloudDownload className="h-4 w-4" />}
                 讀取計畫
@@ -304,7 +304,7 @@ export default function YnabImportPage() {
                 type="button"
                 onClick={() => void handleLoadPreview()}
                 disabled={!selectedPlanId || isLoadingPlans || isLoadingPreview || isImporting}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-6 text-body-md font-medium text-primary-on transition-colors duration-m3-short hover:bg-primary/90 active:bg-primary/80 disabled:opacity-40"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-badge btn-pop bg-accent px-6 text-body-md font-bold text-accent-on transition-colors duration-m3-short hover:bg-accent-hover disabled:opacity-40"
               >
                 {isLoadingPreview ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <WalletCards className="h-4 w-4" />}
                 建立預覽
@@ -429,7 +429,7 @@ export default function YnabImportPage() {
                   type="button"
                   onClick={() => void handleImport()}
                   disabled={isImporting || isLoadingPreview || isLoadingPlans}
-                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-primary px-6 text-body-md font-medium text-primary-on transition-colors duration-m3-short hover:bg-primary/90 active:bg-primary/80 disabled:opacity-40"
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-badge btn-pop bg-accent px-6 text-body-md font-bold text-accent-on transition-colors duration-m3-short hover:bg-accent-hover disabled:opacity-40"
                 >
                   {isImporting ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <DatabaseZap className="h-4 w-4" />}
                   開始匯入

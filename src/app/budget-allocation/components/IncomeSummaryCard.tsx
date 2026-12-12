@@ -34,7 +34,7 @@ export function IncomeSummaryCard({
   const overSuggestion = allocatedTotal - suggestedTotal;
 
   return (
-      <section className="sticky top-3 z-20 rounded-md border border-outline bg-surface p-4 shadow-elev-1 lg:static">
+      <section className="sticky top-3 z-20 rounded-tile border border-outline bg-surface p-4 shadow-card lg:static">
         <label className="block">
         <span className="mb-2 block text-label-md text-on-surface-variant">本月收入</span>
         <div className="flex items-end gap-2">
@@ -46,7 +46,7 @@ export function IncomeSummaryCard({
           />
           <button
             type="button"
-            className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary px-6 text-body-md font-medium text-primary-on transition-colors duration-m3-short hover:bg-primary/90 active:bg-primary/80 disabled:opacity-40"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-badge btn-pop bg-accent px-5 text-body-md font-bold text-accent-on transition-colors duration-m3-short hover:bg-accent-hover disabled:opacity-40"
             onClick={() => void saveIncome()}
             disabled={pendingKey === "income"}
           >

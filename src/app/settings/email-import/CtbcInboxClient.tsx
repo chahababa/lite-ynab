@@ -54,7 +54,7 @@ const cardWarnings: Record<string, string> = {
 const selectClass =
   "h-10 min-w-0 rounded-xs border border-outline bg-surface px-3 text-body-sm text-on-surface focus:outline-primary disabled:opacity-40";
 const textButtonClass =
-  "h-10 shrink-0 rounded-full px-3 text-label-md font-medium text-on-surface-variant transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10 disabled:cursor-not-allowed disabled:opacity-40";
+  "h-10 shrink-0 rounded-badge px-3 text-label-md font-medium text-on-surface-variant transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10 disabled:cursor-not-allowed disabled:opacity-40";
 
 const showTime = (value: string | null) =>
   value
@@ -111,7 +111,7 @@ function PendingCard({ candidate: c, data, quickCategories, nearby, busy, canImp
   );
 
   return (
-    <article className="space-y-3 rounded-md border border-outline bg-surface p-4" aria-label={`${name} 待確認`}>
+    <article className="space-y-3 rounded-tile shadow-card border border-outline bg-surface p-4" aria-label={`${name} 待確認`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="break-words text-title-md text-on-surface">{name}</h3>
@@ -138,7 +138,7 @@ function PendingCard({ candidate: c, data, quickCategories, nearby, busy, canImp
           </p>
           <button
             type="button"
-            className="h-9 shrink-0 rounded-full bg-money-warn px-3 text-label-md font-medium text-primary-on transition-opacity duration-m3-short hover:opacity-90 active:opacity-80 disabled:opacity-40"
+            className="h-9 shrink-0 rounded-badge bg-money-warn px-3 text-label-md font-medium text-primary-on transition-opacity duration-m3-short hover:opacity-90 active:opacity-80 disabled:opacity-40"
             disabled={busy}
             aria-label={`${name} 是同一筆`}
             onClick={() => onAct(c, "link", { linkedId: nearby.id })}
@@ -389,7 +389,7 @@ export function CtbcInboxClient() {
         {data && (
           <>
             {recorded.length > 0 && (
-              <section className="space-y-3 rounded-md border border-outline bg-surface p-4" aria-label="看起來已經記過">
+              <section className="space-y-3 rounded-tile shadow-card border border-outline bg-surface p-4" aria-label="看起來已經記過">
                 <div>
                   <h2 className="text-title-md">{recorded.length} 筆看起來已經記過</h2>
                   <p className="text-body-sm text-on-surface-variant">同一天有一樣金額的紀錄，視為同一筆。</p>
@@ -444,7 +444,7 @@ export function CtbcInboxClient() {
                 <p className="text-body-sm text-money-warn">請先在右上選這張卡對應的支付方式，才能補記。</p>
               )}
               {unrecorded.length === 0 && (
-                <p className="rounded-md border border-outline bg-surface px-4 py-3 text-body-sm text-on-surface-variant">
+                <p className="rounded-tile shadow-card border border-outline bg-surface px-4 py-3 text-body-sm text-on-surface-variant">
                   {recorded.length > 0 ? "其他都處理完了。" : "目前沒有待確認的刷卡。"}
                 </p>
               )}
@@ -463,7 +463,7 @@ export function CtbcInboxClient() {
             </section>
 
             {closed.length > 0 && (
-              <details className="rounded-md border border-outline bg-surface px-4 py-3">
+              <details className="rounded-tile shadow-card border border-outline bg-surface px-4 py-3">
                 <summary className="cursor-pointer text-body-md">最近處理過的（{closed.length}）</summary>
                 <ul className="mt-2 divide-y divide-outline-variant">
                   {closed.map((c) => (
@@ -482,7 +482,7 @@ export function CtbcInboxClient() {
               </details>
             )}
 
-            <details className="rounded-md border border-outline bg-surface px-4 py-3 text-body-sm" aria-label="收信狀態">
+            <details className="rounded-tile shadow-card border border-outline bg-surface px-4 py-3 text-body-sm" aria-label="收信狀態">
               <summary className={cn("cursor-pointer text-body-md", latest && !runHealthy && "text-money-warn")}>
                 收信狀態：{latest ? runLabels[latest.status] || "狀態不明" : "還沒收過信"}
                 {latest ? `（${showTime(latest.last_success_at ?? latest.last_attempt_at)}）` : ""}

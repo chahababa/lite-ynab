@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/roboto/wght.css";
+import "@fontsource-variable/sora/wght.css";
 import "@fontsource-variable/noto-sans-tc/wght.css";
-import "@fontsource-variable/roboto-mono/wght.css";
+import "@fontsource/archivo/latin-800.css";
 
 import "@/app/globals.css";
 import { BottomNav } from "@/components/BottomNav";

@@ -56,10 +56,10 @@ export function DateSheet({
           />
         </label>
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" onClick={() => setIsDateSheetOpen(false)} className="h-10 rounded-full px-4 text-body-md font-medium text-primary hover:bg-primary/5 active:bg-primary/10">
+          <button type="button" onClick={() => setIsDateSheetOpen(false)} className="h-10 rounded-badge px-4 text-body-md font-medium text-primary hover:bg-primary/5 active:bg-primary/10">
             取消
           </button>
-          <button type="button" onClick={applyCustomDate} className="h-10 rounded-full bg-primary px-5 text-body-md font-medium text-primary-on hover:bg-primary/90 active:bg-primary/80">
+          <button type="button" onClick={applyCustomDate} className="h-10 rounded-badge btn-pop bg-accent px-5 text-body-md font-bold text-accent-on hover:bg-accent-hover ">
             套用
           </button>
         </div>

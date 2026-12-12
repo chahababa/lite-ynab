@@ -62,7 +62,7 @@ export function BudgetCategoryRow({
           <div className="relative shrink-0">
             <button
               type="button"
-              className="flex h-7 w-7 items-center justify-center rounded-full text-on-surface-variant hover:bg-on-surface/5 active:bg-on-surface/10"
+              className="flex h-7 w-7 items-center justify-center rounded-badge text-on-surface-variant hover:bg-on-surface/5 active:bg-on-surface/10"
               aria-label={`${row.categoryName} 設定`}
               onClick={() => setOpenMenuId((current) => (current === row.categoryId ? null : row.categoryId))}
             >

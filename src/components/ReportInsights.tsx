@@ -8,7 +8,7 @@ import { LARGE_EXPENSE_THRESHOLD, type BudgetComparisonRow, type ReportInsights 
 import type { PaymentMethodReportItem, TransactionWithCategory } from "@/lib/types";
 import { cn, formatCurrency } from "@/lib/utils";
 
-const CARD = "min-w-0 rounded-md border border-outline bg-surface p-5";
+const CARD = "min-w-0 rounded-tile shadow-card border border-outline bg-surface p-5";
 const ROW_BUTTON =
   "flex w-full items-center gap-2 rounded-sm text-left transition-colors duration-m3-short hover:bg-on-surface/5 active:bg-on-surface/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
 
@@ -262,7 +262,7 @@ export function BudgetVsActual({
           >
             {idleOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
             <span className="font-medium">沒有花費也沒有預算的項目</span>
-            <span className="rounded-full bg-surface-container-low px-2 py-0.5 text-label-sm">{insights.idleRows.length}</span>
+            <span className="rounded-badge bg-surface-container-low px-2 py-0.5 text-label-sm">{insights.idleRows.length}</span>
           </button>
           {idleOpen ? (
             <p className="px-3 pb-3 text-body-sm text-on-surface-variant">
